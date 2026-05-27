@@ -8,6 +8,7 @@ import org.igirewallet.phaseonecapstoneproject.lab2.CustomerDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.ProcessedRequestDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.TransactionDAO;
 
+import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -24,7 +25,6 @@ public class TransactionController {
     private Set<String> processedReferenceIds = new HashSet<>();
 
     public TransactionController() {
-
         processedReferenceIds.addAll(processedRequestDAO.loadAll());
     }
 
@@ -61,12 +61,10 @@ public class TransactionController {
             wallet.deposit(amount);
             accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
 
-
             Transaction tx = new Transaction(referenceId, amount, Transaction.DEPOSIT);
             transactionDAO.save(tx, phoneNumber);
             processedRequestDAO.save(referenceId);
             processedReferenceIds.add(referenceId);
-
 
             notificationController.createTransactionNotification(
                     phoneNumber, "DEPOSIT", null, amount, referenceId, wallet.getBalance()
@@ -176,7 +174,6 @@ public class TransactionController {
                 return false;
             }
 
-
             String recipientName = customerDAO.findByPhone(toPhone)
                     .map(c -> c.getFullName())
                     .orElse(toPhone);
@@ -185,22 +182,27 @@ public class TransactionController {
                     .map(c -> c.getFullName())
                     .orElse(fromPhone);
 
-
             sender.setBalance(sender.getBalance() - amount);
             receiver.setBalance(receiver.getBalance() + amount);
-
-            accountDAO.updateBalance(fromPhone, "WALLET", sender.getBalance());
-            accountDAO.updateBalance(toPhone, "WALLET", receiver.getBalance());
-
 
             Transaction senderTx = new Transaction(referenceId, amount, "TRANSFER_SENT");
             Transaction receiverTx = new Transaction(referenceId + "_IN", amount, "TRANSFER_RECEIVED");
 
-            transactionDAO.save(senderTx, fromPhone);
-            transactionDAO.save(receiverTx, toPhone);
-            processedRequestDAO.save(referenceId);
-            processedReferenceIds.add(referenceId);
-
+            try (java.sql.Connection conn = org.igirewallet.phaseonecapstoneproject.lab2.DBConnection.getConnection()) {
+                conn.setAutoCommit(false);
+                try {
+                    accountDAO.updateBalance(fromPhone, "WALLET", sender.getBalance(), conn);
+                    accountDAO.updateBalance(toPhone, "WALLET", receiver.getBalance(), conn);
+                    transactionDAO.create(senderTx, fromPhone, conn);
+                    transactionDAO.create(receiverTx, toPhone, conn);
+                    processedRequestDAO.save(referenceId, conn);
+                    conn.commit();
+                    processedReferenceIds.add(referenceId);
+                } catch (Exception ex) {
+                    conn.rollback();
+                    throw new RuntimeException("Database error during transfer", ex);
+                }
+            }
 
             notificationController.createTransactionNotification(
                     fromPhone, "SENT", recipientName, amount, referenceId, sender.getBalance()
@@ -247,16 +249,17 @@ public class TransactionController {
             wallet.setBalance(wallet.getBalance() - amount);
             savings.depositFromWallet(amount, lockFunds);
 
-            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
-            accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance());
-
-            if (lockFunds && savings.getLockStartDate() != null) {
-                accountDAO.updateSavingsLock(phoneNumber, savings.getLockStartDate());
-            }
-
             Transaction tx = new Transaction(referenceId, amount, Transaction.SAVINGS_DEPOSIT);
-            transactionDAO.save(tx, phoneNumber);
-            processedRequestDAO.save(referenceId);
+
+            runInTransaction(conn -> {
+                accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance(), conn);
+                accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance(), conn);
+                if (lockFunds && savings.getLockStartDate() != null) {
+                    accountDAO.updateSavingsLock(phoneNumber, savings.getLockStartDate(), conn);
+                }
+                transactionDAO.create(tx, phoneNumber, conn);
+                processedRequestDAO.save(referenceId, conn);
+            });
             processedReferenceIds.add(referenceId);
 
             String lockMsg = lockFunds ? "\n🔒 Locked for 7 days" : "";
@@ -306,12 +309,14 @@ public class TransactionController {
             savings.withdraw(amount);
             wallet.setBalance(wallet.getBalance() + amount);
 
-            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
-            accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance());
-
             Transaction tx = new Transaction(referenceId, amount, Transaction.SAVINGS_WITHDRAW);
-            transactionDAO.save(tx, phoneNumber);
-            processedRequestDAO.save(referenceId);
+
+            runInTransaction(conn -> {
+                accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance(), conn);
+                accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance(), conn);
+                transactionDAO.create(tx, phoneNumber, conn);
+                processedRequestDAO.save(referenceId, conn);
+            });
             processedReferenceIds.add(referenceId);
 
             String penaltyMsg = penalty > 0 ? "\n⚠️ Penalty: " + String.format("%,.0f", penalty) + " RWF" : "";
@@ -359,12 +364,14 @@ public class TransactionController {
             double approved = savings.requestLoan(amount);
             wallet.setBalance(wallet.getBalance() + approved);
 
-            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
-            accountDAO.updateLoan(savings);
-
             Transaction tx = new Transaction(referenceId, approved, Transaction.LOAN);
-            transactionDAO.save(tx, phoneNumber);
-            processedRequestDAO.save(referenceId);
+
+            runInTransaction(conn -> {
+                accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance(), conn);
+                accountDAO.updateLoan(savings, conn);
+                transactionDAO.create(tx, phoneNumber, conn);
+                processedRequestDAO.save(referenceId, conn);
+            });
             processedReferenceIds.add(referenceId);
 
             notificationController.createTransactionNotification(
@@ -421,5 +428,27 @@ public class TransactionController {
 
     private boolean isValidPin(String pin) {
         return WalletAccount.isValidPinFormat(pin);
+    }
+
+    private void runInTransaction(SqlWork work) {
+        try (Connection conn = org.igirewallet.phaseonecapstoneproject.lab2.DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                work.execute(conn);
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Database transaction failed", e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork {
+        void execute(Connection conn) throws Exception;
     }
 }

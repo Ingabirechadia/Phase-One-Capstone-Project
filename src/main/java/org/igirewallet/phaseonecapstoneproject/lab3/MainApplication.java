@@ -56,7 +56,7 @@ public class MainApplication extends Application {
 
     public void showMainApp() {
         primaryStage.setTitle(
-                "IgireWallet - Dashboard - "
+                " Dashboard - "
                         + SessionManager.getInstance().getCustomerName()
         );
     }

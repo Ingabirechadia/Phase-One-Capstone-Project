@@ -94,7 +94,7 @@ public class LoginController {
         GridPane pinPad = createPinPad();  // Returns GridPane, NOT Button
 
         errorLabel = new Label();
-        errorLabel.setStyle("-fx-text-fill: #E74C3C;");
+        errorLabel.setStyle("-fx-text-fill: #F5A623; -fx-font-weight: bold;");
         errorLabel.setVisible(false);
 
         HBox buttonBox = new HBox(15);
@@ -109,7 +109,7 @@ public class LoginController {
         createBtn.setOnAction(e -> showCreateAccountForm());
 
         Button clearBtn = new Button("Clear");
-        clearBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand;");
+        clearBtn.setStyle("-fx-background-color: linear-gradient(to right, #F5A623, #D48B11); -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.4), 10, 0, 0, 4);");
         clearBtn.setOnAction(e -> clearPin());
 
         buttonBox.getChildren().addAll(loginBtn, createBtn, clearBtn);
@@ -179,40 +179,54 @@ public class LoginController {
             return;
         }
 
+        Optional<Customer> customerOpt = customerDAO.findByPhone(phone);
+        if (customerOpt.isEmpty()) {
+            showError("No account found for this phone number");
+            return;
+        }
+        Customer customer = customerOpt.get();
+
+        if (customer.getLockedUntil() != null && customer.getLockedUntil().isAfter(java.time.LocalDateTime.now())) {
+            long mins = java.time.Duration.between(java.time.LocalDateTime.now(), customer.getLockedUntil()).toMinutes();
+            showError("Account locked. Try again in " + (mins + 1) + " minutes");
+            return;
+        }
+
         if (!accountDAO.walletExists(phone)) {
             showError("No wallet found for this phone number");
-            failedAttempts++;
-            checkLockout();
             return;
         }
 
         if (!accountDAO.validatePin(phone, pin, DBConnection.TYPE_WALLET)) {
-            showError("Incorrect PIN");
-            failedAttempts++;
-            checkLockout();
+            customerDAO.incrementFailedAttempts(phone);
+            customer = customerDAO.findByPhone(phone).get();
+            if (customer.getFailedAttempts() >= 3) {
+                customerDAO.lockAccount(phone, java.time.LocalDateTime.now().plusMinutes(15));
+                showError("Too many failed attempts. Account locked for 15 minutes.");
+            } else {
+                showError("Incorrect PIN. " + (3 - customer.getFailedAttempts()) + " attempts left");
+            }
             return;
         }
 
+        customerDAO.resetFailedAttempts(phone);
 
         WalletAccount wallet = accountDAO.loadWallet(phone);
         SavingsAccount savings = accountDAO.loadSavings(phone);
-        Optional<Customer> customerOpt = customerDAO.findByPhone(phone);
-        String customerName = customerOpt.map(Customer::getFullName).orElse("User");
+        String customerName = customer.getFullName();
 
         SessionManager.getInstance().login(phone, wallet, savings, customerName);
 
-        showSuccess("Login successful! Welcome " + customerName);
-
-
-        openDashboard();
-    }
-
-    private void checkLockout() {
-        if (failedAttempts >= 3) {
-            showError("Too many failed attempts. Account temporarily locked.");
-            phoneField.setDisable(true);
+        // Check if admin
+        if ("ADMIN".equalsIgnoreCase(customer.getRole())) {
+            showSuccess("Login successful! Welcome Admin " + customerName);
+            openAdminDashboard();
+        } else {
+            showSuccess("Login successful! Welcome " + customerName);
+            openDashboard();
         }
     }
+
 
     private void showCreateAccountForm() {
         BorderPane root = new BorderPane();
@@ -289,7 +303,7 @@ public class LoginController {
                 clearPin();
             } catch (Exception ex) {
                 messageLabel.setText(ex.getMessage());
-                messageLabel.setStyle("-fx-text-fill: #E74C3C;");
+                messageLabel.setStyle("-fx-text-fill: #F5A623; -fx-font-weight: bold;");
                 messageLabel.setVisible(true);
             }
         });
@@ -312,7 +326,7 @@ public class LoginController {
     private void showError(String message) {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
-        errorLabel.setStyle("-fx-text-fill: #E74C3C;");
+        errorLabel.setStyle("-fx-text-fill: #F5A623; -fx-font-weight: bold;");
     }
 
     private void showSuccess(String message) {
@@ -325,6 +339,23 @@ public class LoginController {
         DashboardController dashboard = new DashboardController();
         dashboard.setMainApp(mainApp);
         Scene scene = new Scene(dashboard.getView(), 900, 600);
+        scene.getStylesheets().add(
+                java.util.Objects.requireNonNull(
+                        getClass().getResource("/styles/wallet.css")
+                ).toExternalForm()
+        );
+        mainApp.getPrimaryStage().setScene(scene);
+    }
+
+    private void openAdminDashboard() {
+        AdminController admin = new AdminController();
+        admin.setMainApp(mainApp);
+        Scene scene = new Scene(admin.getView(), 900, 600);
+        scene.getStylesheets().add(
+                java.util.Objects.requireNonNull(
+                        getClass().getResource("/styles/wallet.css")
+                ).toExternalForm()
+        );
         mainApp.getPrimaryStage().setScene(scene);
     }
 

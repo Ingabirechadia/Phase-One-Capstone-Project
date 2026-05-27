@@ -53,7 +53,10 @@ public class DBConnection {
                     id SERIAL PRIMARY KEY,
                     full_name VARCHAR(100) NOT NULL,
                     email VARCHAR(100),
-                    phone_number VARCHAR(20) UNIQUE NOT NULL
+                    phone_number VARCHAR(20) UNIQUE NOT NULL,
+                    role VARCHAR(20) DEFAULT 'USER',
+                    failed_attempts INT DEFAULT 0,
+                    locked_until TIMESTAMP
                 )
                 """,
                 """
@@ -113,7 +116,10 @@ public class DBConnection {
         String[] alters = {
                 "ALTER TABLE accounts ALTER COLUMN pin TYPE VARCHAR(5)",
                 "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_balance DOUBLE PRECISION DEFAULT 0",
-                "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_due_date TIMESTAMP"
+                "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_due_date TIMESTAMP",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'USER'",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS failed_attempts INT DEFAULT 0",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP"
         };
         try (Statement st = connection.createStatement()) {
             for (String sql : alters) {

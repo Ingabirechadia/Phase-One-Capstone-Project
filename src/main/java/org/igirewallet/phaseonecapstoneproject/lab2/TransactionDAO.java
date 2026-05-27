@@ -16,25 +16,49 @@ public class TransactionDAO {
     }
 
     public void create(Transaction transaction, String phoneNumber) {
+        try (Connection conn = DBConnection.getConnection()) {
+            create(transaction, phoneNumber, conn);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not save transaction: " + e.getMessage(), e);
+        }
+    }
+
+    public void create(Transaction transaction, String phoneNumber, Connection conn) throws SQLException {
         String sql = """
                 INSERT INTO transactions (phone_number, reference_id, amount, transaction_type, timestamp)
                 VALUES (?, ?, ?, ?, ?)
                 """;
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, phoneNumber);
             ps.setString(2, transaction.getReferenceId());
             ps.setDouble(3, transaction.getAmount());
             ps.setString(4, transaction.getTransactionType());
             ps.setTimestamp(5, Timestamp.valueOf(transaction.getTimestamp()));
             ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException("Could not save transaction: " + e.getMessage(), e);
         }
     }
 
     public List<Transaction> findByPhone(String phoneNumber) {
         return findByAccountId(phoneNumber);
+    }
+
+    public List<Transaction> findAll() {
+        List<Transaction> list = new ArrayList<>();
+        String sql = """
+                SELECT id, reference_id, amount, transaction_type, timestamp
+                FROM transactions
+                ORDER BY timestamp DESC
+                """;
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(map(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return list;
     }
 
     public List<Transaction> findByAccountId(String phoneNumber) {

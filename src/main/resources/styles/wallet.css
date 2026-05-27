@@ -65,29 +65,35 @@
 
 /* Buttons */
 .btn-primary {
-    -fx-background-color: #22A699;
+    -fx-background-color: linear-gradient(to right, #7A46DC, #5E32BA);
     -fx-text-fill: white;
     -fx-font-size: 14px;
+    -fx-font-weight: bold;
     -fx-padding: 10 20;
     -fx-background-radius: 8;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(122,70,220,0.4), 10, 0, 0, 4);
 }
 
 .btn-primary:hover {
-    -fx-background-color: #1A8E82;
+    -fx-background-color: linear-gradient(to right, #8A56EC, #6E42CA);
+    -fx-effect: dropshadow(gaussian, rgba(122,70,220,0.6), 15, 0, 0, 6);
 }
 
 .btn-danger {
-    -fx-background-color: #E74C3C;
+    -fx-background-color: linear-gradient(to right, #F5A623, #D48B11);
     -fx-text-fill: white;
     -fx-font-size: 14px;
+    -fx-font-weight: bold;
     -fx-padding: 10 20;
     -fx-background-radius: 8;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.4), 10, 0, 0, 4);
 }
 
 .btn-danger:hover {
-    -fx-background-color: #C0392B;
+    -fx-background-color: linear-gradient(to right, #FFB63B, #E59C22);
+    -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.6), 15, 0, 0, 6);
 }
 
 .btn-secondary {
@@ -159,15 +165,17 @@
 
 /* Toast Notification */
 .toast {
-    -fx-background-color: #2C3E50;
+    -fx-background-color: #111326;
     -fx-text-fill: white;
-    -fx-background-radius: 8;
-    -fx-padding: 12 20;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 10, 0, 0, 2);
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-radius: 12;
+    -fx-padding: 15 25;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 20, 0, 0, 10);
 }
 
 .toast-success { -fx-background-color: #27AE60; }
-.toast-error { -fx-background-color: #E74C3C; }
+.toast-error { -fx-background-color: #F5A623; }
 .toast-warning { -fx-background-color: #F39C12; }
 .toast-info { -fx-background-color: #1A5F7A; }
 
@@ -190,12 +198,13 @@
 }
 
 .unread-badge {
-    -fx-background-color: #E74C3C;
-    -fx-text-fill: white;
-    -fx-background-radius: 10;
+    -fx-background-color: #F5A623;
+    -fx-text-fill: #070816;
+    -fx-background-radius: 12;
     -fx-padding: 2 6;
-    -fx-font-size: 10;
+    -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.5), 8, 0, 0, 2);
 }
 
 /* PIN Pad */

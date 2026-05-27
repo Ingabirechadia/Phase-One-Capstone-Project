@@ -28,13 +28,18 @@ public class ProcessedRequestDAO {
     }
 
     public void save(String referenceId) {
-        String sql = "INSERT INTO processed_requests (reference_id) VALUES (?) ON CONFLICT (reference_id) DO NOTHING";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, referenceId);
-            ps.executeUpdate();
+        try (Connection conn = DBConnection.getConnection()) {
+            save(referenceId, conn);
         } catch (SQLException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    public void save(String referenceId, Connection conn) throws SQLException {
+        String sql = "INSERT INTO processed_requests (reference_id) VALUES (?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, referenceId);
+            ps.executeUpdate();
         }
     }
 

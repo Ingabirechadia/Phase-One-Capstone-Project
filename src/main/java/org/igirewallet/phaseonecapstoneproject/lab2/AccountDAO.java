@@ -141,25 +141,38 @@ public class AccountDAO {
     }
 
     public void updateBalance(String phoneNumber, String accountType, double balance) {
-        String sql = "UPDATE accounts SET balance = ? WHERE phone_number = ? AND account_type = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setDouble(1, balance);
-            ps.setString(2, phoneNumber);
-            ps.setString(3, accountType);
-            ps.executeUpdate();
+        try (Connection conn = DBConnection.getConnection()) {
+            updateBalance(phoneNumber, accountType, balance, conn);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
 
+    public void updateBalance(String phoneNumber, String accountType, double balance, Connection conn) throws SQLException {
+        String sql = "UPDATE accounts SET balance = ? WHERE phone_number = ? AND account_type = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setDouble(1, balance);
+            ps.setString(2, phoneNumber);
+            ps.setString(3, accountType);
+            ps.executeUpdate();
+        }
+    }
+
+
     public void updateLoan(SavingsAccount savings) {
+        try (Connection conn = DBConnection.getConnection()) {
+            updateLoan(savings, conn);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateLoan(SavingsAccount savings, Connection conn) throws SQLException {
         String sql = """
                 UPDATE accounts SET loan_balance = ?, loan_due_date = ?
                 WHERE phone_number = ? AND account_type = ?
                 """;
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDouble(1, savings.getLoanBalance());
             if (savings.getLoanDueDate() != null) {
                 ps.setTimestamp(2, Timestamp.valueOf(savings.getLoanDueDate()));
@@ -169,8 +182,6 @@ public class AccountDAO {
             ps.setString(3, savings.getPhoneNumber());
             ps.setString(4, DBConnection.TYPE_SAVINGS);
             ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
         }
     }
 
@@ -191,9 +202,16 @@ public class AccountDAO {
     }
 
     public void updateSavingsLock(String phoneNumber, LocalDateTime lockStart) {
+        try (Connection conn = DBConnection.getConnection()) {
+            updateSavingsLock(phoneNumber, lockStart, conn);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateSavingsLock(String phoneNumber, LocalDateTime lockStart, Connection conn) throws SQLException {
         String sql = "UPDATE accounts SET lock_start = ? WHERE phone_number = ? AND account_type = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             if (lockStart != null) {
                 ps.setTimestamp(1, Timestamp.valueOf(lockStart));
             } else {
@@ -202,8 +220,6 @@ public class AccountDAO {
             ps.setString(2, phoneNumber);
             ps.setString(3, DBConnection.TYPE_SAVINGS);
             ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
         }
     }
 

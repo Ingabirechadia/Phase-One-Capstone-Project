@@ -3,8 +3,12 @@ package org.igirewallet.phaseonecapstoneproject.lab3;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.chart.PieChart;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
@@ -14,7 +18,10 @@ import org.igirewallet.phaseonecapstoneproject.lab2.AccountDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.CustomerDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.TransactionDAO;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.time.format.DateTimeFormatter;
 
 public class DashboardController {
@@ -86,10 +93,11 @@ public class DashboardController {
         Button savingsBtn = createSidebarButton("🏦 Savings", this::showSavings);
         Button loanBtn = createSidebarButton("💰 Loan", this::showLoan);
         Button historyBtn = createSidebarButton("📜 History", this::showTransactionHistory);
+        Button insightsBtn = createSidebarButton("📊 Insights", this::showSpendingInsights);
         Button logoutBtn = createSidebarButton("🚪 Logout", this::logout);
 
         menuItems.getChildren().addAll(homeBtn, sendBtn, depositBtn, withdrawBtn,
-                savingsBtn, loanBtn, historyBtn, logoutBtn);
+                savingsBtn, loanBtn, historyBtn, insightsBtn, logoutBtn);
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
@@ -320,10 +328,10 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
 
@@ -373,12 +381,13 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
+
 
         content.getChildren().addAll(title, recipientField, amountField, pinField, sendBtn, resultLabel);
         updateMainContent(content);
@@ -399,7 +408,7 @@ public class DashboardController {
         pinField.setPromptText("Enter your 5-digit PIN");
 
         Button withdrawBtn = new Button("Confirm Withdraw");
-        withdrawBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        withdrawBtn.setStyle("-fx-background-color: linear-gradient(to right, #F5A623, #D48B11); -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.4), 10, 0, 0, 4);");
 
         Label resultLabel = new Label();
 
@@ -424,10 +433,10 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
 
@@ -485,10 +494,10 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
 
@@ -510,10 +519,10 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
 
@@ -569,10 +578,10 @@ public class DashboardController {
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             } catch (Exception ex) {
                 resultLabel.setText(ex.getMessage());
-                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
             }
         });
 
@@ -581,16 +590,152 @@ public class DashboardController {
     }
 
     private void showTransactionHistory() {
-        VBox content = new VBox(20);
+        VBox content = new VBox(15);
         content.setStyle(panelStyle());
 
         Label title = new Label("Transaction History");
         title.setStyle(sectionTitleStyle());
 
-        TableView<Transaction> historyTable = createTransactionTable(0);
-        historyTable.setPrefHeight(440);
+        // --- Search & Filter Controls ---
+        HBox filterBar = new HBox(10);
+        filterBar.setAlignment(Pos.CENTER_LEFT);
 
-        content.getChildren().addAll(title, historyTable);
+        TextField searchField = new TextField();
+        searchField.setPromptText("Search by Reference ID or Type...");
+        searchField.setStyle(fieldStyle());
+        searchField.setPrefWidth(250);
+
+        DatePicker fromDate = new DatePicker();
+        fromDate.setPromptText("From date");
+        fromDate.setPrefWidth(140);
+
+        DatePicker toDate = new DatePicker();
+        toDate.setPromptText("To date");
+        toDate.setPrefWidth(140);
+
+        Button clearFiltersBtn = new Button("Clear");
+        clearFiltersBtn.setStyle(secondaryButtonStyle());
+
+        filterBar.getChildren().addAll(new Label("🔍"), searchField, fromDate, toDate, clearFiltersBtn);
+        ((Label) filterBar.getChildren().get(0)).setStyle("-fx-font-size: 16px; -fx-text-fill: " + textColor() + ";");
+
+        // --- Table with FilteredList ---
+        List<Transaction> allTransactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
+        ObservableList<Transaction> observableList = FXCollections.observableArrayList(allTransactions);
+        FilteredList<Transaction> filteredList = new FilteredList<>(observableList, t -> true);
+
+        TableView<Transaction> historyTable = createTransactionTable(0);
+        historyTable.setItems(filteredList);
+        historyTable.setPrefHeight(380);
+
+        // --- Filter logic ---
+        Runnable applyFilters = () -> {
+            String query = searchField.getText().trim().toLowerCase();
+            LocalDate from = fromDate.getValue();
+            LocalDate to = toDate.getValue();
+
+            filteredList.setPredicate(t -> {
+                boolean matchesSearch = query.isEmpty()
+                        || (t.getReferenceId() != null && t.getReferenceId().toLowerCase().contains(query))
+                        || (t.getTransactionType() != null && t.getTransactionType().toLowerCase().contains(query));
+
+                boolean matchesFrom = from == null || (t.getTimestamp() != null && !t.getTimestamp().toLocalDate().isBefore(from));
+                boolean matchesTo = to == null || (t.getTimestamp() != null && !t.getTimestamp().toLocalDate().isAfter(to));
+
+                return matchesSearch && matchesFrom && matchesTo;
+            });
+        };
+
+        searchField.textProperty().addListener((obs, o, n) -> applyFilters.run());
+        fromDate.valueProperty().addListener((obs, o, n) -> applyFilters.run());
+        toDate.valueProperty().addListener((obs, o, n) -> applyFilters.run());
+
+        clearFiltersBtn.setOnAction(e -> {
+            searchField.clear();
+            fromDate.setValue(null);
+            toDate.setValue(null);
+        });
+
+        Label countLabel = new Label(allTransactions.size() + " total transactions");
+        countLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 12px;");
+
+        content.getChildren().addAll(title, filterBar, historyTable, countLabel);
+        updateMainContent(content);
+    }
+
+    private void showSpendingInsights() {
+        VBox content = new VBox(20);
+        content.setStyle(panelStyle());
+        content.setAlignment(Pos.CENTER);
+
+        Label title = new Label("Spending Insights");
+        title.setStyle(sectionTitleStyle());
+
+        List<Transaction> transactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
+
+        // Aggregate by type
+        Map<String, Double> totals = new HashMap<>();
+        for (Transaction t : transactions) {
+            String type = t.getTransactionType();
+            totals.merge(type, t.getAmount(), Double::sum);
+        }
+
+        if (totals.isEmpty()) {
+            Label emptyLabel = new Label("No transaction data to display yet.\nStart making transactions to see your insights!");
+            emptyLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 14px; -fx-text-alignment: center;");
+            content.getChildren().addAll(title, emptyLabel);
+            updateMainContent(content);
+            return;
+        }
+
+        ObservableList<PieChart.Data> pieData = FXCollections.observableArrayList();
+        for (Map.Entry<String, Double> entry : totals.entrySet()) {
+            pieData.add(new PieChart.Data(entry.getKey() + " (" + String.format("%,.0f", entry.getValue()) + " RWF)", entry.getValue()));
+        }
+
+        PieChart chart = new PieChart(pieData);
+        chart.setTitle("Transaction Breakdown");
+        chart.setLegendVisible(true);
+        chart.setPrefHeight(400);
+        chart.setStyle("-fx-title-fill: " + textColor() + ";");
+
+        // Summary stats
+        double totalAmount = totals.values().stream().mapToDouble(Double::doubleValue).sum();
+        int totalCount = transactions.size();
+
+        HBox stats = new HBox(30);
+        stats.setAlignment(Pos.CENTER);
+
+        VBox totalCard = new VBox(5);
+        totalCard.setAlignment(Pos.CENTER);
+        totalCard.setStyle(panelStyle());
+        Label totalLabel = new Label("Total Volume");
+        totalLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 12px;");
+        Label totalValue = new Label(String.format("%,.0f RWF", totalAmount));
+        totalValue.setStyle("-fx-text-fill: " + textColor() + "; -fx-font-size: 18px; -fx-font-weight: bold;");
+        totalCard.getChildren().addAll(totalLabel, totalValue);
+
+        VBox countCard = new VBox(5);
+        countCard.setAlignment(Pos.CENTER);
+        countCard.setStyle(panelStyle());
+        Label countLabel = new Label("Total Transactions");
+        countLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 12px;");
+        Label countValue = new Label(String.valueOf(totalCount));
+        countValue.setStyle("-fx-text-fill: " + textColor() + "; -fx-font-size: 18px; -fx-font-weight: bold;");
+        countCard.getChildren().addAll(countLabel, countValue);
+
+        VBox typesCard = new VBox(5);
+        typesCard.setAlignment(Pos.CENTER);
+        typesCard.setStyle(panelStyle());
+        Label typesLabel = new Label("Unique Types");
+        typesLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 12px;");
+        Label typesValue = new Label(String.valueOf(totals.size()));
+        typesValue.setStyle("-fx-text-fill: " + textColor() + "; -fx-font-size: 18px; -fx-font-weight: bold;");
+        typesCard.getChildren().addAll(typesLabel, typesValue);
+
+        stats.getChildren().addAll(totalCard, countCard, typesCard);
+
+        content.getChildren().addAll(title, chart, stats);
         updateMainContent(content);
     }
 
@@ -705,8 +850,8 @@ public class DashboardController {
     }
 
     private String dangerButtonStyle() {
-        return "-fx-background-color: #D94A64; -fx-text-fill: white; -fx-font-weight: bold;"
-                + "-fx-padding: 11 18; -fx-background-radius: 8; -fx-cursor: hand;";
+        return "-fx-background-color: linear-gradient(to right, #F5A623, #D48B11); -fx-text-fill: white; -fx-font-weight: bold;"
+                + "-fx-padding: 11 18; -fx-background-radius: 8; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245,166,35,0.4), 10, 0, 0, 4);";
     }
 
     private String iconButtonStyle() {

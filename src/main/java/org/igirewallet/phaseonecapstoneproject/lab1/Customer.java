@@ -12,6 +12,9 @@ public class Customer {
     private String fullName;
     private String email;
     private String phoneNumber;
+    private String role = "USER";
+    private int failedAttempts = 0;
+    private java.time.LocalDateTime lockedUntil;
 
     private List<Account> accounts;
 
@@ -76,6 +79,30 @@ public class Customer {
 
     public List<Account> getAccounts() {
         return accounts;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(int failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+
+    public java.time.LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public void setLockedUntil(java.time.LocalDateTime lockedUntil) {
+        this.lockedUntil = lockedUntil;
     }
 
     @Override

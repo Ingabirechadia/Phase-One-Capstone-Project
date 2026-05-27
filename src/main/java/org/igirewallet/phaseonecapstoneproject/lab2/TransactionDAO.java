@@ -105,6 +105,34 @@ public class TransactionDAO {
         return summary;
     }
 
+    public boolean hasRecentDuplicateTransfer(String fromPhone, String toPhone, double amount, int delayMinutes) {
+        String sql = """
+                SELECT 1
+                FROM transactions sender
+                JOIN transactions receiver
+                  ON receiver.reference_id = sender.reference_id || '_IN'
+                 AND receiver.phone_number = ?
+                 AND receiver.transaction_type = 'TRANSFER_RECEIVED'
+                WHERE sender.phone_number = ?
+                  AND sender.transaction_type = 'TRANSFER_SENT'
+                  AND sender.amount = ?
+                  AND sender.timestamp >= CURRENT_TIMESTAMP - (? * INTERVAL '1 minute')
+                LIMIT 1
+                """;
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, toPhone);
+            ps.setString(2, fromPhone);
+            ps.setDouble(3, amount);
+            ps.setInt(4, delayMinutes);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private Transaction map(ResultSet rs) throws SQLException {
         Transaction t = new Transaction();
         t.setTransactionId(rs.getInt("id"));

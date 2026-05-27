@@ -152,7 +152,7 @@
 
                 <configuration>
                     <mainClass>
-                        org.igirewallet.phaseonecapstoneproject/org.igirewallet.phaseonecapstoneproject.HelloApplication
+                        org.igirewallet.phaseonecapstoneproject/org.igirewallet.phaseonecapstoneproject.lab3.MainApplication
                     </mainClass>
                 </configuration>
 

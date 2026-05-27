@@ -5,11 +5,20 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9a892d91-bc47-4bc5-87d9-93392d271f78" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/encodings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Launcher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Launcher.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/module-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/module-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Launcher.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/styles/wallet.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Main.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab1/Account.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab1/Account.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/AccountDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/AccountDAO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/DBConnection.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/DBConnection.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/TransactionDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab2/TransactionDAO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/LoginController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/LoginController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/MainApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/MainApplication.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/NotificationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/NotificationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/TransactionController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/TransactionController.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -52,6 +61,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "Application.Main.executor": "Run",
+    "Application.MainApplication.executor": "Run",
     "Maven.Phase-One-Capstone-project [clean].executor": "Run",
     "Maven.Phase-One-Capstone-project [compile].executor": "Run",
     "Maven.Phase-One-Capstone-project [install].executor": "Run",
@@ -70,7 +80,7 @@
     "git-widget-placeholder": "main",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/HP/OneDrive/Documents/Projects/Phase-One-Capstone-Project/pom.xml",
+    "last_opened_file_path": "C:/Users/HP/OneDrive/Documents/Projects/Phase-One-Capstone-Project/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -83,6 +93,11 @@
     "to.speed.mode.migration.done": "true"
   }
 }]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\HP\OneDrive\Documents\Projects\Phase-One-Capstone-Project\src\main\java\org\igirewallet\phaseonecapstoneproject\lab3" />
+    </key>
+  </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="9a892d91-bc47-4bc5-87d9-93392d271f78" name="Changes" comment="" />

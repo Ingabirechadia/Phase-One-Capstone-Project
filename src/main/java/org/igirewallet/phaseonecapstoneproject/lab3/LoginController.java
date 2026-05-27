@@ -5,6 +5,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -12,6 +13,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.igirewallet.phaseonecapstoneproject.lab1.Customer;
+import org.igirewallet.phaseonecapstoneproject.lab1.Account;
 import org.igirewallet.phaseonecapstoneproject.lab1.SavingsAccount;
 import org.igirewallet.phaseonecapstoneproject.lab1.WalletAccount;
 import org.igirewallet.phaseonecapstoneproject.lab2.AccountDAO;
@@ -79,7 +81,7 @@ public class LoginController {
 
         HBox pinDisplayBox = new HBox(10);
         pinDisplayBox.setAlignment(Pos.CENTER);
-        Label pinLabel = new Label("🔒 PIN:");
+        Label pinLabel = new Label("🔒 5-digit PIN:");
         pinDisplayField = new TextField();
         pinDisplayField.setEditable(false);
         pinDisplayField.setPrefWidth(100);
@@ -98,11 +100,15 @@ public class LoginController {
         loginBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
         loginBtn.setOnAction(e -> attemptLogin());
 
+        Button createBtn = new Button("Create Account");
+        createBtn.setStyle("-fx-background-color: #1A5F7A; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        createBtn.setOnAction(e -> showCreateAccountForm());
+
         Button clearBtn = new Button("Clear");
         clearBtn.setStyle("-fx-background-color: #7F8C8D; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
         clearBtn.setOnAction(e -> clearPin());
 
-        buttonBox.getChildren().addAll(loginBtn, clearBtn);
+        buttonBox.getChildren().addAll(loginBtn, createBtn, clearBtn);
 
         card.getChildren().addAll(phoneBox, pinDisplayBox, pinPad, errorLabel, buttonBox);
         formBox.getChildren().add(card);
@@ -137,9 +143,9 @@ public class LoginController {
                 pinBuilder.deleteCharAt(pinBuilder.length() - 1);
             }
         } else if (!value.equals("✓")) {
-            if (pinBuilder.length() < 4) {
-                pinBuilder.append(value);
-            }
+                if (pinBuilder.length() < Account.PIN_LENGTH) {
+                    pinBuilder.append(value);
+                }
         }
 
         StringBuilder display = new StringBuilder();
@@ -164,8 +170,8 @@ public class LoginController {
             return;
         }
 
-        if (pin.length() != 4) {
-            showError("PIN must be 4 digits");
+        if (!Account.isValidPinFormat(pin)) {
+            showError("PIN must be exactly 5 digits");
             return;
         }
 
@@ -183,7 +189,7 @@ public class LoginController {
             return;
         }
 
-        // Login successful
+
         WalletAccount wallet = accountDAO.loadWallet(phone);
         SavingsAccount savings = accountDAO.loadSavings(phone);
         Optional<Customer> customerOpt = customerDAO.findByPhone(phone);
@@ -193,7 +199,7 @@ public class LoginController {
 
         showSuccess("Login successful! Welcome " + customerName);
 
-        // Open dashboard
+
         openDashboard();
     }
 
@@ -202,6 +208,93 @@ public class LoginController {
             showError("Too many failed attempts. Account temporarily locked.");
             phoneField.setDisable(true);
         }
+    }
+
+    private void showCreateAccountForm() {
+        BorderPane root = new BorderPane();
+        root.setTop(createHeader());
+
+        VBox formBox = new VBox(15);
+        formBox.setAlignment(Pos.CENTER);
+        formBox.setPadding(new Insets(40));
+
+        VBox card = new VBox(15);
+        card.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        card.setMaxWidth(420);
+
+        Label title = new Label("Create Account");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        TextField nameField = new TextField();
+        nameField.setPromptText("Full name");
+
+        TextField emailField = new TextField();
+        emailField.setPromptText("Email");
+
+        TextField phoneInput = new TextField();
+        phoneInput.setPromptText("078XXXXXXX");
+
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("Choose 5-digit PIN");
+
+        PasswordField confirmPinField = new PasswordField();
+        confirmPinField.setPromptText("Confirm 5-digit PIN");
+
+        Label messageLabel = new Label();
+        messageLabel.setVisible(false);
+
+        Button createBtn = new Button("Create Account");
+        createBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        createBtn.setOnAction(e -> {
+            try {
+                String name = nameField.getText().trim();
+                String email = emailField.getText().trim();
+                String phone = phoneInput.getText().trim();
+                String pin = pinField.getText();
+                String confirmPin = confirmPinField.getText();
+
+                if (name.isEmpty() || phone.isEmpty()) {
+                    throw new IllegalArgumentException("Full name and phone number are required");
+                }
+                if (!Account.isValidPinFormat(pin)) {
+                    throw new IllegalArgumentException("PIN must be exactly 5 digits");
+                }
+                if (!pin.equals(confirmPin)) {
+                    throw new IllegalArgumentException("PINs do not match");
+                }
+                if (accountDAO.walletExists(phone) || customerDAO.exists(phone)) {
+                    throw new IllegalArgumentException("This phone number is already registered");
+                }
+
+                Customer customer = new Customer(name, email, phone);
+                customerDAO.save(customer);
+                accountDAO.insertAccount(phone, DBConnection.TYPE_WALLET, pin, 0);
+                accountDAO.insertAccount(phone, DBConnection.TYPE_SAVINGS, pin, 0);
+
+                messageLabel.setText("Account created. You can login now.");
+                messageLabel.setStyle("-fx-text-fill: #27AE60;");
+                messageLabel.setVisible(true);
+                clearPin();
+            } catch (Exception ex) {
+                messageLabel.setText(ex.getMessage());
+                messageLabel.setStyle("-fx-text-fill: #E74C3C;");
+                messageLabel.setVisible(true);
+            }
+        });
+
+        Button backBtn = new Button("Back to Login");
+        backBtn.setStyle("-fx-background-color: #7F8C8D; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        backBtn.setOnAction(e -> mainApp.showLoginScreen());
+
+        HBox buttons = new HBox(10, createBtn, backBtn);
+        buttons.setAlignment(Pos.CENTER);
+
+        card.getChildren().addAll(title, nameField, emailField, phoneInput, pinField,
+                confirmPinField, buttons, messageLabel);
+        formBox.getChildren().add(card);
+        root.setCenter(formBox);
+
+        mainApp.getPrimaryStage().setScene(new Scene(root, 900, 600));
     }
 
     private void showError(String message) {

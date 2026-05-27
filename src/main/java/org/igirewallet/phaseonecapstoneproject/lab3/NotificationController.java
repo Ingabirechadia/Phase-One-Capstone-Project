@@ -51,6 +51,11 @@ public class NotificationController {
     }
 
     public void showToast(String message, String type) {
+        if (bellButton == null || bellButton.getScene() == null || bellButton.getScene().getWindow() == null) {
+            System.out.println(message);
+            return;
+        }
+
         Stage stage = (Stage) bellButton.getScene().getWindow();
 
         Popup popup = new Popup();
@@ -104,7 +109,7 @@ public class NotificationController {
         try {
             java.awt.Toolkit.getDefaultToolkit().beep();
         } catch (Exception e) {
-            // Sound is optional
+
         }
     }
 
@@ -157,6 +162,10 @@ public class NotificationController {
     }
 
     private void updateBadge() {
+        if (unreadBadge == null) {
+            return;
+        }
+
         if (unreadCount > 0) {
             unreadBadge.setText(String.valueOf(Math.min(unreadCount, 99)));
             unreadBadge.setVisible(true);
@@ -176,7 +185,7 @@ public class NotificationController {
     private void openNotificationDrawer() {
         Stage stage = (Stage) bellButton.getScene().getWindow();
 
-        // Create drawer content
+
         notificationDrawer = new VBox();
         notificationDrawer.setStyle("-fx-background-color: white; -fx-background-radius: 10px; " +
                 "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 15, 0, 0, 5);");
@@ -184,7 +193,7 @@ public class NotificationController {
         notificationDrawer.setMaxWidth(350);
         notificationDrawer.setPadding(new Insets(0));
 
-        // Header
+
         HBox header = new HBox();
         header.setPadding(new Insets(15));
         header.setStyle("-fx-background-color: #1A5F7A;");
@@ -206,7 +215,7 @@ public class NotificationController {
 
         header.getChildren().addAll(titleLabel, spacer, markAllBtn, clearAllBtn);
 
-        // Scrollable content
+
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
         scrollPane.setStyle("-fx-background-color: white; -fx-background: white;");
@@ -221,7 +230,7 @@ public class NotificationController {
 
         notificationDrawer.getChildren().addAll(header, scrollPane);
 
-        // Create a new scene and stage for the drawer
+
         Scene drawerScene = new Scene(notificationDrawer, 350, stage.getHeight());
         drawerScene.setFill(Color.TRANSPARENT);
 
@@ -229,7 +238,7 @@ public class NotificationController {
         drawerStage.initOwner(stage);
         drawerStage.setScene(drawerScene);
 
-        // Position drawer at the right edge of the main window
+
         drawerStage.setX(stage.getX() + stage.getWidth() - 350);
         drawerStage.setY(stage.getY());
 
@@ -237,7 +246,7 @@ public class NotificationController {
 
         isDrawerOpen = true;
 
-        // Close drawer when clicking outside (simplified)
+
         drawerStage.focusedProperty().addListener((obs, oldVal, newVal) -> {
             if (!newVal) {
                 closeNotificationDrawer();

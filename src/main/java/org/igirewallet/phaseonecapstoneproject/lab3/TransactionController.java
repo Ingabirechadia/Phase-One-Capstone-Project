@@ -13,6 +13,8 @@ import java.util.*;
 
 public class TransactionController {
 
+    private static final int DUPLICATE_TRANSFER_DELAY_MINUTES = 5;
+
     private AccountDAO accountDAO = new AccountDAO();
     private TransactionDAO transactionDAO = new TransactionDAO();
     private CustomerDAO customerDAO = new CustomerDAO();
@@ -22,11 +24,20 @@ public class TransactionController {
     private Set<String> processedReferenceIds = new HashSet<>();
 
     public TransactionController() {
-        // Load existing processed references
+
         processedReferenceIds.addAll(processedRequestDAO.loadAll());
     }
 
-    public boolean processDeposit(double amount, String phoneNumber) {
+    public TransactionController(NotificationController notificationController) {
+        this();
+        this.notificationController = notificationController;
+    }
+
+    public void setNotificationController(NotificationController notificationController) {
+        this.notificationController = notificationController;
+    }
+
+    public boolean processDeposit(double amount, String phoneNumber, String pin) {
         String referenceId = generateReferenceId("DEP");
 
         if (isDuplicate(referenceId)) {
@@ -36,17 +47,27 @@ public class TransactionController {
 
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
-            double oldBalance = wallet.getBalance();
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
+
             wallet.deposit(amount);
             accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
 
-            // Record transaction
+
             Transaction tx = new Transaction(referenceId, amount, Transaction.DEPOSIT);
             transactionDAO.save(tx, phoneNumber);
             processedRequestDAO.save(referenceId);
             processedReferenceIds.add(referenceId);
 
-            // Create notification
+
             notificationController.createTransactionNotification(
                     phoneNumber, "DEPOSIT", null, amount, referenceId, wallet.getBalance()
             );
@@ -68,6 +89,11 @@ public class TransactionController {
 
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
 
             if (!wallet.verifyPin(pin)) {
                 notificationController.showToast("❌ Invalid PIN", "error");
@@ -125,8 +151,21 @@ public class TransactionController {
                 return false;
             }
 
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
             if (!sender.verifyPin(pin)) {
                 notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
+
+            if (transactionDAO.hasRecentDuplicateTransfer(fromPhone, toPhone, amount, DUPLICATE_TRANSFER_DELAY_MINUTES)) {
+                notificationController.showToast(
+                        "Similar transfer blocked. Wait 5 minutes before sending the same amount to this recipient.",
+                        "warning"
+                );
                 return false;
             }
 
@@ -137,7 +176,7 @@ public class TransactionController {
                 return false;
             }
 
-            // Get recipient name
+
             String recipientName = customerDAO.findByPhone(toPhone)
                     .map(c -> c.getFullName())
                     .orElse(toPhone);
@@ -146,14 +185,14 @@ public class TransactionController {
                     .map(c -> c.getFullName())
                     .orElse(fromPhone);
 
-            // Process transfer
+
             sender.setBalance(sender.getBalance() - amount);
             receiver.setBalance(receiver.getBalance() + amount);
 
             accountDAO.updateBalance(fromPhone, "WALLET", sender.getBalance());
             accountDAO.updateBalance(toPhone, "WALLET", receiver.getBalance());
 
-            // Record transactions
+
             Transaction senderTx = new Transaction(referenceId, amount, "TRANSFER_SENT");
             Transaction receiverTx = new Transaction(referenceId + "_IN", amount, "TRANSFER_RECEIVED");
 
@@ -162,7 +201,7 @@ public class TransactionController {
             processedRequestDAO.save(referenceId);
             processedReferenceIds.add(referenceId);
 
-            // Create notifications
+
             notificationController.createTransactionNotification(
                     fromPhone, "SENT", recipientName, amount, referenceId, sender.getBalance()
             );
@@ -178,7 +217,7 @@ public class TransactionController {
         }
     }
 
-    public boolean processSavingsDeposit(String phoneNumber, double amount, boolean lockFunds) {
+    public boolean processSavingsDeposit(String phoneNumber, double amount, boolean lockFunds, String pin) {
         String referenceId = generateReferenceId("SAV");
 
         if (isDuplicate(referenceId)) {
@@ -189,6 +228,16 @@ public class TransactionController {
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
             SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
 
             if (amount > wallet.getBalance()) {
                 notificationController.showToast("❌ Insufficient wallet balance", "error");
@@ -224,7 +273,7 @@ public class TransactionController {
         }
     }
 
-    public boolean processSavingsWithdraw(String phoneNumber, double amount) {
+    public boolean processSavingsWithdraw(String phoneNumber, double amount, String pin) {
         String referenceId = generateReferenceId("SWD");
 
         if (isDuplicate(referenceId)) {
@@ -235,6 +284,16 @@ public class TransactionController {
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
             SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
 
             double penalty = savings.calculateEarlyPenalty(amount);
             double total = amount + penalty;
@@ -269,7 +328,7 @@ public class TransactionController {
         }
     }
 
-    public boolean processLoanRequest(String phoneNumber, double amount) {
+    public boolean processLoanRequest(String phoneNumber, double amount, String pin) {
         String referenceId = generateReferenceId("LON");
 
         if (isDuplicate(referenceId)) {
@@ -280,6 +339,16 @@ public class TransactionController {
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
             SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
 
             if (!savings.isEligibleForLoan()) {
                 notificationController.showToast("❌ Not eligible for loan\nMinimum savings: " +
@@ -348,5 +417,9 @@ public class TransactionController {
 
     private boolean isDuplicate(String referenceId) {
         return processedReferenceIds.contains(referenceId) || processedRequestDAO.exists(referenceId);
+    }
+
+    private boolean isValidPin(String pin) {
+        return WalletAccount.isValidPinFormat(pin);
     }
 }

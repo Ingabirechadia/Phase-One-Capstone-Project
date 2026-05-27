@@ -38,6 +38,9 @@ public class AccountDAO {
     }
 
     public boolean validatePin(String phoneNumber, String pin, String accountType) {
+        if (!Account.isValidPinFormat(pin)) {
+            return false;
+        }
         String sql = "SELECT pin FROM accounts WHERE phone_number = ? AND account_type = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -55,6 +58,9 @@ public class AccountDAO {
     }
 
     public int create(String phoneNumber, String accountType, String pin, double balance) {
+        if (!Account.isValidPinFormat(pin)) {
+            throw new IllegalArgumentException("PIN must be exactly " + Account.PIN_LENGTH + " digits");
+        }
         String sql = """
                 INSERT INTO accounts (phone_number, account_type, balance, pin)
                 VALUES (?, ?, ?, ?) RETURNING id
@@ -169,6 +175,9 @@ public class AccountDAO {
     }
 
     public void updatePin(String phoneNumber, String accountType, String pin) {
+        if (!Account.isValidPinFormat(pin)) {
+            throw new IllegalArgumentException("PIN must be exactly " + Account.PIN_LENGTH + " digits");
+        }
         String sql = "UPDATE accounts SET pin = ? WHERE phone_number = ? AND account_type = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

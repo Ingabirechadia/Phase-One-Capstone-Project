@@ -7,6 +7,8 @@ import java.util.List;
 
 public abstract class Account {
 
+    public static final int PIN_LENGTH = 5;
+
     protected int accountId;
     protected String phoneNumber;
     protected double balance;
@@ -40,6 +42,10 @@ public abstract class Account {
 
     public boolean verifyPin(String enteredPin) {
         return pin != null && pin.equals(enteredPin);
+    }
+
+    public static boolean isValidPinFormat(String pin) {
+        return pin != null && pin.matches("\\d{" + PIN_LENGTH + "}");
     }
 
     public int getAccountId() {
@@ -81,6 +87,9 @@ public abstract class Account {
     }
 
     public void setPin(String pin) {
+        if (!isValidPinFormat(pin)) {
+            throw new IllegalArgumentException("PIN must be exactly " + PIN_LENGTH + " digits");
+        }
         this.pin = pin;
     }
 

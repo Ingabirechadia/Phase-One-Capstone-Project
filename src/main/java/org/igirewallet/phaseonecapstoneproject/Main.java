@@ -127,8 +127,8 @@ public class Main {
         String phone = readLine("Phone number: ");
         String pin = readLine(" PIN: ");
 
-        if (pin.length() != 4 || !pin.matches("\\d{4}")) {
-            System.out.println("PIN must be exactly 4 digits.");
+        if (!Account.isValidPinFormat(pin)) {
+            System.out.println("PIN must be exactly 5 digits.");
             return;
         }
 
@@ -165,9 +165,9 @@ public class Main {
             return;
         }
 
-        String pin = readLine("Choose 4-digit PIN: ");
-        if (pin.length() != 4 || !pin.matches("\\d{4}")) {
-            System.out.println("PIN must be exactly 4 digits.");
+        String pin = readLine("Choose 5-digit PIN: ");
+        if (!Account.isValidPinFormat(pin)) {
+            System.out.println("PIN must be exactly 5 digits.");
             return;
         }
 
@@ -271,6 +271,11 @@ public class Main {
             return;
         }
 
+        if (transactionDAO.hasRecentDuplicateTransfer(loggedInPhone, toPhone, amount, 5)) {
+            System.out.println("Similar transfer blocked. Wait 5 minutes before sending the same amount to this recipient.");
+            return;
+        }
+
         WalletAccount receiver = loadWalletFromCache(toPhone);
         if (receiver == null) {
             receiver = accountDAO.loadWallet(toPhone);
@@ -289,8 +294,8 @@ public class Main {
             persistWallet();
             accountDAO.updateBalance(toPhone, DBConnection.TYPE_WALLET, receiver.getBalance());
 
-            recordTransaction(ref, amount, Transaction.TRANSFER, loggedInPhone);
-            Transaction recvTx = new Transaction(ref + "-IN", amount, Transaction.TRANSFER);
+            recordTransaction(ref, amount, "TRANSFER_SENT", loggedInPhone);
+            Transaction recvTx = new Transaction(ref + "_IN", amount, "TRANSFER_RECEIVED");
             transactionDAO.save(recvTx, toPhone);
 
             System.out.println("Transfer successful to " + toPhone);
@@ -587,4 +592,3 @@ public class Main {
         }
     }
 }
-

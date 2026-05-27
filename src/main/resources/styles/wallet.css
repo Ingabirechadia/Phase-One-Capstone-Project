@@ -1,0 +1,208 @@
+/* Root and Background */
+.root {
+    -fx-font-family: 'Segoe UI', 'Arial', sans-serif;
+    -fx-background-color: #F0F3F8;
+}
+
+/* Sidebar */
+.sidebar {
+    -fx-background-color: #1A5F7A;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 10, 0, 2, 0);
+}
+
+.sidebar-title {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #E0E0E0;
+    -fx-font-size: 14px;
+    -fx-padding: 10 15;
+    -fx-alignment: CENTER_LEFT;
+    -fx-cursor: hand;
+}
+
+.sidebar-button:hover {
+    -fx-background-color: #22A699;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+}
+
+/* Main Content Area */
+.main-content {
+    -fx-background-color: #F0F3F8;
+    -fx-padding: 20;
+}
+
+/* Cards */
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 10, 0, 0, 2);
+    -fx-padding: 20;
+}
+
+.balance-card {
+    -fx-background-color: linear-gradient(to right, #1A5F7A, #22A699);
+    -fx-background-radius: 12;
+    -fx-padding: 20;
+}
+
+.balance-label {
+    -fx-text-fill: rgba(255,255,255,0.8);
+    -fx-font-size: 14px;
+}
+
+.balance-amount {
+    -fx-text-fill: white;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+}
+
+/* Buttons */
+.btn-primary {
+    -fx-background-color: #22A699;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 10 20;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #1A8E82;
+}
+
+.btn-danger {
+    -fx-background-color: #E74C3C;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 10 20;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #C0392B;
+}
+
+.btn-secondary {
+    -fx-background-color: #7F8C8D;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 10 20;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+/* Form Fields */
+.text-field, .password-field {
+    -fx-background-color: white;
+    -fx-border-color: #E0E0E0;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 10;
+    -fx-font-size: 14px;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-border-color: #22A699;
+}
+
+/* Table View */
+.table-view {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #1A5F7A;
+    -fx-background-radius: 12 12 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #F8F9FA;
+}
+
+/* Toast Notification */
+.toast {
+    -fx-background-color: #2C3E50;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 12 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 10, 0, 0, 2);
+}
+
+.toast-success { -fx-background-color: #27AE60; }
+.toast-error { -fx-background-color: #E74C3C; }
+.toast-warning { -fx-background-color: #F39C12; }
+.toast-info { -fx-background-color: #1A5F7A; }
+
+/* Notification Drawer */
+.notification-drawer {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 15, 0, 0, 5);
+}
+
+.notification-item {
+    -fx-padding: 12;
+    -fx-border-color: #ECF0F1;
+    -fx-border-width: 0 0 1 0;
+}
+
+.notification-item:hover {
+    -fx-background-color: #F0F3F8;
+    -fx-cursor: hand;
+}
+
+.unread-badge {
+    -fx-background-color: #E74C3C;
+    -fx-text-fill: white;
+    -fx-background-radius: 10;
+    -fx-padding: 2 6;
+    -fx-font-size: 10;
+    -fx-font-weight: bold;
+}
+
+/* PIN Pad */
+.pin-pad-button {
+    -fx-background-color: white;
+    -fx-text-fill: #2C3E50;
+    -fx-font-size: 20;
+    -fx-font-weight: bold;
+    -fx-padding: 15;
+    -fx-background-radius: 40;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 5, 0, 0, 1);
+}
+
+.pin-pad-button:hover {
+    -fx-background-color: #22A699;
+    -fx-text-fill: white;
+}
+
+.pin-dot {
+    -fx-background-color: #7F8C8D;
+    -fx-background-radius: 10;
+    -fx-pref-width: 20;
+    -fx-pref-height: 20;
+}
+
+.pin-dot-filled {
+    -fx-background-color: #22A699;
+}

@@ -22,12 +22,13 @@ public class DashboardController {
     private TransactionDAO transactionDAO = new TransactionDAO();
     private CustomerDAO customerDAO = new CustomerDAO();
     private NotificationController notificationController = new NotificationController();
+    private TransactionController transactionController = new TransactionController(notificationController);
 
     private Label walletBalanceLabel;
     private Label savingsBalanceLabel;
     private VBox mainContentArea;
 
-    // ADD THIS METHOD - fixes your error
+
     public void setMainApp(MainApplication mainApp) {
         this.mainApp = mainApp;
     }
@@ -35,20 +36,20 @@ public class DashboardController {
     public BorderPane getView() {
         BorderPane root = new BorderPane();
 
-        // Sidebar
+
         VBox sidebar = createSidebar();
         root.setLeft(sidebar);
 
-        // Header
+
         HBox header = createHeader();
         root.setTop(header);
 
-        // Main content area
+
         mainContentArea = new VBox(20);
         mainContentArea.setPadding(new Insets(20));
         mainContentArea.setStyle("-fx-background-color: #F0F3F8;");
 
-        // Load dashboard home by default
+
         showDashboardHome();
 
         root.setCenter(mainContentArea);
@@ -109,6 +110,7 @@ public class DashboardController {
 
         // Notification bell
         Button bellBtn = notificationController.createNotificationBell();
+        transactionController.setNotificationController(notificationController);
 
         header.getChildren().addAll(customerNameLabel, bellBtn);
 
@@ -118,7 +120,7 @@ public class DashboardController {
     private void showDashboardHome() {
         VBox content = new VBox(20);
 
-        // Balance cards
+
         HBox balanceCards = new HBox(20);
         balanceCards.setAlignment(Pos.CENTER);
 
@@ -132,7 +134,7 @@ public class DashboardController {
 
         balanceCards.getChildren().addAll(walletCard, savingsCard);
 
-        // Quick actions
+
         HBox quickActions = new HBox(15);
         quickActions.setAlignment(Pos.CENTER);
         quickActions.setPadding(new Insets(20, 0, 0, 0));
@@ -151,7 +153,7 @@ public class DashboardController {
 
         quickActions.getChildren().addAll(depositBtn, sendBtn, withdrawBtn);
 
-        // Recent transactions
+
         VBox recentSection = new VBox(10);
         recentSection.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 15;");
 
@@ -203,6 +205,9 @@ public class DashboardController {
         TextField amountField = new TextField();
         amountField.setPromptText("Amount in RWF");
 
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("Enter your 5-digit PIN");
+
         Button depositBtn = new Button("Confirm Deposit");
         depositBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
 
@@ -214,18 +219,16 @@ public class DashboardController {
                 if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
 
                 WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-                wallet.deposit(amount);
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "WALLET", wallet.getBalance());
 
-                Transaction tx = new Transaction(java.util.UUID.randomUUID().toString(), amount, "DEPOSIT");
-                transactionDAO.save(tx, wallet.getPhoneNumber());
+                if (!transactionController.processDeposit(amount, wallet.getPhoneNumber(), pinField.getText())) {
+                    throw new IllegalArgumentException("Deposit failed");
+                }
+                refreshSessionAccounts();
 
-                resultLabel.setText(String.format("✓ Deposited %,.0f RWF successfully!", amount));
+                resultLabel.setText(String.format("Deposited %,.0f RWF successfully!", amount));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
-
-                notificationController.showToast("💵 DEPOSIT: " + String.format("%,.0f", amount) +
-                        " RWF\n💰 New Balance: " + String.format("%,.0f", wallet.getBalance()) + " RWF", "success");
+                pinField.clear();
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
@@ -236,7 +239,7 @@ public class DashboardController {
             }
         });
 
-        content.getChildren().addAll(title, amountField, depositBtn, resultLabel);
+        content.getChildren().addAll(title, amountField, pinField, depositBtn, resultLabel);
         updateMainContent(content);
     }
 
@@ -255,7 +258,7 @@ public class DashboardController {
         amountField.setPromptText("Amount in RWF");
 
         PasswordField pinField = new PasswordField();
-        pinField.setPromptText("Enter your PIN");
+        pinField.setPromptText("Enter your 5-digit PIN");
 
         Button sendBtn = new Button("Send");
         sendBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
@@ -269,42 +272,16 @@ public class DashboardController {
                 String pin = pinField.getText();
 
                 WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-
-                if (!wallet.verifyPin(pin)) {
-                    throw new IllegalArgumentException("Invalid PIN");
+                if (!transactionController.processSendMoney(wallet.getPhoneNumber(), toPhone, amount, pin)) {
+                    throw new IllegalArgumentException("Transfer failed");
                 }
+                refreshSessionAccounts();
 
-                if (!accountDAO.walletExists(toPhone)) {
-                    throw new IllegalArgumentException("Recipient wallet not found");
-                }
-
-                if (amount > wallet.getBalance()) {
-                    throw new IllegalArgumentException("Insufficient balance");
-                }
-
-                // Process transfer
-                WalletAccount receiver = accountDAO.loadWallet(toPhone);
-                wallet.setBalance(wallet.getBalance() - amount);
-                receiver.setBalance(receiver.getBalance() + amount);
-
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "WALLET", wallet.getBalance());
-                accountDAO.updateBalance(toPhone, "WALLET", receiver.getBalance());
-
-                String ref = java.util.UUID.randomUUID().toString();
-                Transaction senderTx = new Transaction(ref, amount, "TRANSFER_SENT");
-                Transaction receiverTx = new Transaction(ref + "_IN", amount, "TRANSFER_RECEIVED");
-                transactionDAO.save(senderTx, wallet.getPhoneNumber());
-                transactionDAO.save(receiverTx, toPhone);
-
-                resultLabel.setText(String.format("✓ Sent %,.0f RWF to %s", amount, toPhone));
+                resultLabel.setText(String.format("Sent %,.0f RWF to %s", amount, toPhone));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 recipientField.clear();
                 amountField.clear();
                 pinField.clear();
-
-                notificationController.showToast("📤 SENT: " + String.format("%,.0f", amount) +
-                        " RWF to " + toPhone + "\n💰 New Balance: " +
-                        String.format("%,.0f", wallet.getBalance()) + " RWF", "info");
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter valid amount");
@@ -331,7 +308,7 @@ public class DashboardController {
         amountField.setPromptText("Amount in RWF");
 
         PasswordField pinField = new PasswordField();
-        pinField.setPromptText("Enter your PIN");
+        pinField.setPromptText("Enter your 5-digit PIN");
 
         Button withdrawBtn = new Button("Confirm Withdraw");
         withdrawBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
@@ -343,35 +320,19 @@ public class DashboardController {
                 double amount = Double.parseDouble(amountField.getText());
                 String pin = pinField.getText();
 
-                WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-
-                if (!wallet.verifyPin(pin)) {
-                    throw new IllegalArgumentException("Invalid PIN");
-                }
-
                 if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
 
                 double fee = WalletAccount.calculateWithdrawalFee(amount);
-                double total = amount + fee;
-
-                if (total > wallet.getBalance()) {
-                    throw new IllegalArgumentException("Insufficient balance. Need " + total + " RWF (incl. fee " + fee + ")");
+                WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
+                if (!transactionController.processWithdraw(amount, wallet.getPhoneNumber(), pin)) {
+                    throw new IllegalArgumentException("Withdrawal failed");
                 }
+                refreshSessionAccounts();
 
-                wallet.withdraw(amount);
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "WALLET", wallet.getBalance());
-
-                Transaction tx = new Transaction(java.util.UUID.randomUUID().toString(), amount, "WITHDRAW");
-                transactionDAO.save(tx, wallet.getPhoneNumber());
-
-                resultLabel.setText(String.format("✓ Withdrew %,.0f RWF (Fee: %,.0f RWF)", amount, fee));
+                resultLabel.setText(String.format("Withdrew %,.0f RWF (Fee: %,.0f RWF)", amount, fee));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
                 pinField.clear();
-
-                notificationController.showToast("💸 WITHDRAWAL: " + String.format("%,.0f", amount) +
-                        " RWF\nFee: " + String.format("%,.0f", fee) + " RWF\n💰 New Balance: " +
-                        String.format("%,.0f", wallet.getBalance()) + " RWF", "info");
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
@@ -404,8 +365,16 @@ public class DashboardController {
         TextField amountField = new TextField();
         amountField.setPromptText("Amount in RWF");
 
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("Enter your 5-digit PIN");
+
+        CheckBox lockCheckBox = new CheckBox("Lock for 7 days");
+
         Button depositBtn = new Button("Transfer to Savings");
         depositBtn.setStyle("-fx-background-color: #1A5F7A; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+
+        Button withdrawBtn = new Button("Withdraw from Savings");
+        withdrawBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
 
         Label resultLabel = new Label();
 
@@ -415,24 +384,16 @@ public class DashboardController {
                 if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
 
                 WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-
-                if (amount > wallet.getBalance()) {
-                    throw new IllegalArgumentException("Insufficient wallet balance");
+                if (!transactionController.processSavingsDeposit(
+                        wallet.getPhoneNumber(), amount, lockCheckBox.isSelected(), pinField.getText())) {
+                    throw new IllegalArgumentException("Savings deposit failed");
                 }
+                refreshSessionAccounts();
 
-                wallet.setBalance(wallet.getBalance() - amount);
-                SessionManager.getInstance().getActiveSavings().deposit(amount);
-
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "WALLET", wallet.getBalance());
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "SAVINGS", SessionManager.getInstance().getActiveSavings().getBalance());
-
-                resultLabel.setText(String.format("✓ Transferred %,.0f RWF to savings", amount));
+                resultLabel.setText(String.format("Transferred %,.0f RWF to savings", amount));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
-
-                notificationController.showToast("🏦 SAVINGS: " + String.format("%,.0f", amount) +
-                        " RWF deposited\n💰 New Savings Balance: " +
-                        String.format("%,.0f", SessionManager.getInstance().getActiveSavings().getBalance()) + " RWF", "success");
+                pinField.clear();
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
@@ -443,7 +404,33 @@ public class DashboardController {
             }
         });
 
-        content.getChildren().addAll(title, balanceLabel, actionLabel, amountField, depositBtn, resultLabel);
+        withdrawBtn.setOnAction(e -> {
+            try {
+                double amount = Double.parseDouble(amountField.getText());
+                if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
+
+                WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
+                if (!transactionController.processSavingsWithdraw(wallet.getPhoneNumber(), amount, pinField.getText())) {
+                    throw new IllegalArgumentException("Savings withdrawal failed");
+                }
+                refreshSessionAccounts();
+
+                resultLabel.setText(String.format("Withdrew %,.0f RWF from savings", amount));
+                resultLabel.setStyle("-fx-text-fill: #27AE60;");
+                amountField.clear();
+                pinField.clear();
+                showDashboardHome();
+            } catch (NumberFormatException ex) {
+                resultLabel.setText("Please enter a valid amount");
+                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+            } catch (Exception ex) {
+                resultLabel.setText(ex.getMessage());
+                resultLabel.setStyle("-fx-text-fill: #E74C3C;");
+            }
+        });
+
+        content.getChildren().addAll(title, balanceLabel, actionLabel, amountField, pinField,
+                lockCheckBox, depositBtn, withdrawBtn, resultLabel);
         updateMainContent(content);
     }
 
@@ -464,6 +451,9 @@ public class DashboardController {
         TextField amountField = new TextField();
         amountField.setPromptText("Loan amount in RWF");
 
+        PasswordField pinField = new PasswordField();
+        pinField.setPromptText("Enter your 5-digit PIN");
+
         Button requestBtn = new Button("Request Loan");
         requestBtn.setStyle("-fx-background-color: #F39C12; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
 
@@ -479,18 +469,15 @@ public class DashboardController {
                 }
 
                 WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-                wallet.setBalance(wallet.getBalance() + amount);
-                SessionManager.getInstance().getActiveSavings().requestLoan(amount);
+                if (!transactionController.processLoanRequest(wallet.getPhoneNumber(), amount, pinField.getText())) {
+                    throw new IllegalArgumentException("Loan request failed");
+                }
+                refreshSessionAccounts();
 
-                accountDAO.updateBalance(wallet.getPhoneNumber(), "WALLET", wallet.getBalance());
-                accountDAO.updateLoan(SessionManager.getInstance().getActiveSavings());
-
-                resultLabel.setText(String.format("✓ Loan of %,.0f RWF approved and disbursed!", amount));
+                resultLabel.setText(String.format("Loan of %,.0f RWF approved and disbursed!", amount));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
-
-                notificationController.showToast("🏦 LOAN APPROVED: " + String.format("%,.0f", amount) +
-                        " RWF\n💰 New Balance: " + String.format("%,.0f", wallet.getBalance()) + " RWF", "success");
+                pinField.clear();
                 showDashboardHome();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
@@ -501,7 +488,7 @@ public class DashboardController {
             }
         });
 
-        content.getChildren().addAll(title, infoLabel, amountField, requestBtn, resultLabel);
+        content.getChildren().addAll(title, infoLabel, amountField, pinField, requestBtn, resultLabel);
         updateMainContent(content);
     }
 
@@ -533,6 +520,12 @@ public class DashboardController {
     private void logout() {
         SessionManager.getInstance().logout();
         mainApp.showLoginScreen();
+    }
+
+    private void refreshSessionAccounts() {
+        String phone = SessionManager.getInstance().getLoggedInPhone();
+        SessionManager.getInstance().setActiveWallet(accountDAO.loadWallet(phone));
+        SessionManager.getInstance().setActiveSavings(accountDAO.loadSavings(phone));
     }
 
     private void updateMainContent(VBox content) {

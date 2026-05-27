@@ -62,7 +62,7 @@ public class DBConnection {
                     phone_number VARCHAR(20) NOT NULL,
                     account_type VARCHAR(20) NOT NULL,
                     balance DOUBLE PRECISION DEFAULT 0,
-                    pin VARCHAR(4) NOT NULL,
+                    pin VARCHAR(5) NOT NULL,
                     lock_start TIMESTAMP,
                     loan_balance DOUBLE PRECISION DEFAULT 0,
                     loan_due_date TIMESTAMP,
@@ -111,6 +111,7 @@ public class DBConnection {
 
     private static void migrateColumns(Connection connection) {
         String[] alters = {
+                "ALTER TABLE accounts ALTER COLUMN pin TYPE VARCHAR(5)",
                 "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_balance DOUBLE PRECISION DEFAULT 0",
                 "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_due_date TIMESTAMP"
         };

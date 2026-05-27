@@ -11,7 +11,8 @@ module org.igirewallet.phaseonecapstoneproject {
     requires eu.hansolo.tilesfx;
     requires com.almasb.fxgl.all;
     requires java.sql;
+    requires java.desktop;
 
-    opens org.igirewallet.phaseonecapstoneproject to javafx.fxml;
-    exports org.igirewallet.phaseonecapstoneproject;
+    opens org.igirewallet.phaseonecapstoneproject.lab3 to javafx.fxml;
+    exports org.igirewallet.phaseonecapstoneproject.lab3;
 }

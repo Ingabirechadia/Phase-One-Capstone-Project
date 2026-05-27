@@ -18,7 +18,7 @@ public class MainApplication extends Application {
         this.primaryStage.setMinWidth(900);
         this.primaryStage.setMinHeight(600);
 
-        showLoginScreen();
+        showWelcomeScreen();
 
         primaryStage.show();
     }
@@ -31,6 +31,20 @@ public class MainApplication extends Application {
         Scene scene = new Scene(loginController.getView(), 900, 600);
 
         // Load CSS correctly from resources/styles/wallet.css
+        scene.getStylesheets().add(
+                Objects.requireNonNull(
+                        getClass().getResource("/styles/wallet.css")
+                ).toExternalForm()
+        );
+
+        primaryStage.setScene(scene);
+    }
+
+    public void showWelcomeScreen() {
+        WelcomeController welcomeController = new WelcomeController();
+        welcomeController.setMainApp(this);
+
+        Scene scene = new Scene(welcomeController.getView(), 900, 600);
         scene.getStylesheets().add(
                 Objects.requireNonNull(
                         getClass().getResource("/styles/wallet.css")

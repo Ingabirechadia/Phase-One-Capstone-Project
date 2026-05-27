@@ -36,6 +36,7 @@ public class LoginController {
 
     public BorderPane getView() {
         BorderPane root = new BorderPane();
+        root.getStyleClass().add("login-root");
 
         VBox header = createHeader();
         root.setTop(header);
@@ -49,14 +50,13 @@ public class LoginController {
     private VBox createHeader() {
         VBox header = new VBox();
         header.setAlignment(Pos.CENTER);
-        header.setPadding(new Insets(30, 20, 20, 20));
-        header.setStyle("-fx-background-color: #1A5F7A;");
+        header.getStyleClass().add("login-header");
 
         Text title = new Text("IgireWallet");
-        title.setStyle("-fx-fill: white; -fx-font-size: 32px; -fx-font-weight: bold;");
+        title.setStyle("-fx-fill: white; -fx-font-size: 32px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 10, 0, 0, 2);");
 
         Text subtitle = new Text("Secure Digital Payment Gateway");
-        subtitle.setStyle("-fx-fill: rgba(255,255,255,0.8); -fx-font-size: 14px;");
+        subtitle.setStyle("-fx-fill: rgba(255,255,255,0.7); -fx-font-size: 14px;");
 
         header.getChildren().addAll(title, subtitle);
         return header;
@@ -68,23 +68,27 @@ public class LoginController {
         formBox.setPadding(new Insets(40));
 
         VBox card = new VBox(20);
-        card.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        card.getStyleClass().add("login-card");
         card.setMaxWidth(400);
         card.setAlignment(Pos.CENTER);
 
         HBox phoneBox = new HBox(10);
         phoneBox.setAlignment(Pos.CENTER);
         Label phoneLabel = new Label("📱 Phone Number:");
+        phoneLabel.getStyleClass().add("login-label");
         phoneField = new TextField();
         phoneField.setPromptText("078XXXXXXX");
+        phoneField.getStyleClass().add("dark-text-field");
         phoneBox.getChildren().addAll(phoneLabel, phoneField);
 
         HBox pinDisplayBox = new HBox(10);
         pinDisplayBox.setAlignment(Pos.CENTER);
         Label pinLabel = new Label("🔒 5-digit PIN:");
+        pinLabel.getStyleClass().add("login-label");
         pinDisplayField = new TextField();
         pinDisplayField.setEditable(false);
         pinDisplayField.setPrefWidth(100);
+        pinDisplayField.getStyleClass().add("dark-text-field");
         pinDisplayBox.getChildren().addAll(pinLabel, pinDisplayField);
 
         GridPane pinPad = createPinPad();  // Returns GridPane, NOT Button
@@ -97,15 +101,15 @@ public class LoginController {
         buttonBox.setAlignment(Pos.CENTER);
 
         Button loginBtn = new Button("Login");
-        loginBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        loginBtn.setStyle("-fx-background-color: #7A46DC; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand;");
         loginBtn.setOnAction(e -> attemptLogin());
 
         Button createBtn = new Button("Create Account");
-        createBtn.setStyle("-fx-background-color: #1A5F7A; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        createBtn.setStyle("-fx-background-color: transparent; -fx-border-color: rgba(255,255,255,0.3); -fx-border-radius: 8; -fx-text-fill: white; -fx-padding: 9 19; -fx-cursor: hand;");
         createBtn.setOnAction(e -> showCreateAccountForm());
 
         Button clearBtn = new Button("Clear");
-        clearBtn.setStyle("-fx-background-color: #7F8C8D; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        clearBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand;");
         clearBtn.setOnAction(e -> clearPin());
 
         buttonBox.getChildren().addAll(loginBtn, createBtn, clearBtn);
@@ -129,7 +133,7 @@ public class LoginController {
                 String value = buttons[index++];
                 Button btn = new Button(value);
                 btn.setPrefSize(70, 70);
-                btn.setStyle("-fx-background-color: white; -fx-font-size: 20px; -fx-font-weight: bold; -fx-background-radius: 35;");
+                btn.getStyleClass().add("dark-pin-pad");
                 btn.setOnAction(e -> handlePinPadInput(value));
                 pad.add(btn, col, row);
             }
@@ -212,6 +216,7 @@ public class LoginController {
 
     private void showCreateAccountForm() {
         BorderPane root = new BorderPane();
+        root.getStyleClass().add("login-root");
         root.setTop(createHeader());
 
         VBox formBox = new VBox(15);
@@ -219,32 +224,39 @@ public class LoginController {
         formBox.setPadding(new Insets(40));
 
         VBox card = new VBox(15);
-        card.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        card.getStyleClass().add("login-card");
         card.setMaxWidth(420);
 
         Label title = new Label("Create Account");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.getStyleClass().add("login-title");
+        title.setAlignment(Pos.CENTER);
+        title.setMaxWidth(Double.MAX_VALUE);
 
         TextField nameField = new TextField();
         nameField.setPromptText("Full name");
+        nameField.getStyleClass().add("dark-text-field");
 
         TextField emailField = new TextField();
         emailField.setPromptText("Email");
+        emailField.getStyleClass().add("dark-text-field");
 
         TextField phoneInput = new TextField();
         phoneInput.setPromptText("078XXXXXXX");
+        phoneInput.getStyleClass().add("dark-text-field");
 
         PasswordField pinField = new PasswordField();
         pinField.setPromptText("Choose 5-digit PIN");
+        pinField.getStyleClass().add("dark-text-field");
 
         PasswordField confirmPinField = new PasswordField();
         confirmPinField.setPromptText("Confirm 5-digit PIN");
+        confirmPinField.getStyleClass().add("dark-text-field");
 
         Label messageLabel = new Label();
         messageLabel.setVisible(false);
 
         Button createBtn = new Button("Create Account");
-        createBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        createBtn.setStyle("-fx-background-color: #7A46DC; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8; -fx-font-weight: bold; -fx-cursor: hand;");
         createBtn.setOnAction(e -> {
             try {
                 String name = nameField.getText().trim();
@@ -283,7 +295,7 @@ public class LoginController {
         });
 
         Button backBtn = new Button("Back to Login");
-        backBtn.setStyle("-fx-background-color: #7F8C8D; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        backBtn.setStyle("-fx-background-color: transparent; -fx-border-color: rgba(255,255,255,0.3); -fx-border-radius: 8; -fx-text-fill: white; -fx-padding: 9 19; -fx-cursor: hand;");
         backBtn.setOnAction(e -> mainApp.showLoginScreen());
 
         HBox buttons = new HBox(10, createBtn, backBtn);

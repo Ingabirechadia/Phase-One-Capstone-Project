@@ -187,8 +187,7 @@ public class NotificationController {
 
 
         notificationDrawer = new VBox();
-        notificationDrawer.setStyle("-fx-background-color: white; -fx-background-radius: 10px; " +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 15, 0, 0, 5);");
+        notificationDrawer.getStyleClass().add("dark-notification-drawer");
         notificationDrawer.setPrefWidth(350);
         notificationDrawer.setMaxWidth(350);
         notificationDrawer.setPadding(new Insets(0));
@@ -196,11 +195,11 @@ public class NotificationController {
 
         HBox header = new HBox();
         header.setPadding(new Insets(15));
-        header.setStyle("-fx-background-color: #1A5F7A;");
+        header.getStyleClass().add("dark-notification-header");
         header.setSpacing(10);
 
         Label titleLabel = new Label("Notifications");
-        titleLabel.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;");
+        titleLabel.setStyle("-fx-text-fill: #F8F7FF; -fx-font-size: 16px; -fx-font-weight: bold;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -218,10 +217,11 @@ public class NotificationController {
 
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background-color: white; -fx-background: white;");
+        scrollPane.getStyleClass().add("dark-notification-list");
+        scrollPane.setStyle("-fx-background: #111326;");
 
         VBox notificationsList = new VBox();
-        notificationsList.setStyle("-fx-background-color: white;");
+        notificationsList.getStyleClass().add("dark-notification-list");
 
         loadNotifications(notificationsList);
 
@@ -301,12 +301,11 @@ public class NotificationController {
     private VBox createNotificationItem(int id, String message, String type,
                                         boolean isRead, LocalDateTime timestamp) {
         VBox item = new VBox(5);
-        String baseStyle = "-fx-padding: 10px; -fx-border-color: #ECF0F1; -fx-border-width: 0 0 1 0;";
         if (!isRead) {
-            baseStyle += "-fx-background-color: #E8F8F5;";
+            item.getStyleClass().add("dark-notification-item-unread");
+        } else {
+            item.getStyleClass().add("dark-notification-item");
         }
-        item.setStyle(baseStyle);
-        item.setPadding(new Insets(10));
 
         String icon = "📢";
         switch (type) {
@@ -322,10 +321,11 @@ public class NotificationController {
 
         Label messageLabel = new Label(icon + " " + message);
         messageLabel.setWrapText(true);
-        messageLabel.setStyle("-fx-font-size: 13px;" + (!isRead ? "-fx-font-weight: bold;" : ""));
+        messageLabel.getStyleClass().add("dark-notification-text");
+        if (!isRead) messageLabel.setStyle("-fx-font-weight: bold;");
 
         Label timeLabel = new Label(timestamp.format(TIME_FORMATTER));
-        timeLabel.setStyle("-fx-text-fill: #7F8C8D; -fx-font-size: 11px;");
+        timeLabel.getStyleClass().add("dark-notification-time");
 
         item.getChildren().addAll(messageLabel, timeLabel);
 
@@ -340,9 +340,10 @@ public class NotificationController {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, notificationId);
             ps.executeUpdate();
-            item.setStyle("-fx-padding: 10px; -fx-border-color: #ECF0F1; -fx-border-width: 0 0 1 0;");
+            item.getStyleClass().remove("dark-notification-item-unread");
+            item.getStyleClass().add("dark-notification-item");
             Label msgLabel = (Label) item.getChildren().get(0);
-            msgLabel.setStyle("-fx-font-size: 13px;");
+            msgLabel.setStyle("-fx-font-weight: normal;");
             loadUnreadCount();
         } catch (SQLException e) {
             System.err.println("Failed to mark as read: " + e.getMessage());

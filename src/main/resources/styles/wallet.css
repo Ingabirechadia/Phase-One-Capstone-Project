@@ -115,12 +115,13 @@
 
 /* Table View */
 .table-view {
-    -fx-background-color: white;
-    -fx-background-radius: 12;
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-radius: 8;
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #7A46DC;
+    -fx-background-color: rgba(122,70,220, 0.4);
     -fx-background-radius: 8 8 0 0;
 }
 
@@ -130,21 +131,30 @@
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: white;
+    -fx-text-fill: #F8F7FF;
     -fx-font-weight: bold;
+    -fx-font-size: 14px;
 }
 
 .table-row-cell:odd {
-    -fx-background-color: rgba(122,70,220,0.08);
+    -fx-background-color: rgba(255,255,255,0.02);
+}
+
+.table-row-cell:even {
+    -fx-background-color: transparent;
 }
 
 .table-row-cell {
     -fx-background-color: transparent;
-    -fx-table-cell-border-color: transparent;
+    -fx-table-cell-border-color: rgba(255,255,255,0.05);
 }
 
 .table-row-cell:selected {
     -fx-background-color: rgba(122,70,220,0.35);
+}
+
+.table-view .cell {
+    -fx-text-fill: #F8F7FF;
 }
 
 /* Toast Notification */
@@ -214,4 +224,121 @@
 
 .pin-dot-filled {
     -fx-background-color: #22A699;
+}
+
+/* Welcome Screen */
+.welcome-root {
+    -fx-background-color: linear-gradient(to bottom, #070816, #111326);
+}
+
+.welcome-logo {
+    -fx-effect: dropshadow(gaussian, rgba(122,70,220,0.5), 20, 0, 0, 0);
+}
+
+.welcome-title {
+    -fx-text-fill: white;
+    -fx-font-size: 42px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 10, 0, 0, 2);
+}
+
+.welcome-subtitle {
+    -fx-text-fill: rgba(255,255,255,0.7);
+    -fx-font-size: 18px;
+}
+
+.btn-welcome {
+    -fx-padding: 15 40;
+    -fx-font-size: 16px;
+    -fx-background-radius: 25;
+}
+
+/* Login/Signup Screens */
+.login-root {
+    -fx-background-color: linear-gradient(to bottom right, #070816, #111326);
+}
+
+.login-header {
+    -fx-background-color: transparent;
+    -fx-padding: 30 20 20 20;
+}
+
+.login-card {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(255, 255, 255, 0.1);
+    -fx-border-radius: 16;
+    -fx-padding: 30;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 20, 0, 0, 5);
+}
+
+.login-label {
+    -fx-text-fill: #F8F7FF;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.login-title {
+    -fx-text-fill: #F8F7FF;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.dark-text-field {
+    -fx-background-color: rgba(0,0,0,0.3);
+    -fx-text-fill: white;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 12;
+    -fx-font-size: 14px;
+}
+.dark-text-field:focused {
+    -fx-border-color: #7A46DC;
+}
+
+.dark-pin-pad {
+    -fx-background-color: rgba(255,255,255,0.05);
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 35;
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-radius: 35;
+    -fx-cursor: hand;
+}
+.dark-pin-pad:hover {
+    -fx-background-color: #7A46DC;
+    -fx-border-color: transparent;
+}
+
+/* Dark Notification Drawer */
+.dark-notification-drawer {
+    -fx-background-color: #111326;
+    -fx-background-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 15, 0, 0, 5);
+}
+.dark-notification-header {
+    -fx-background-color: #070816;
+}
+.dark-notification-list, .dark-notification-list .viewport {
+    -fx-background-color: #111326;
+}
+.dark-notification-item {
+    -fx-padding: 12;
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-width: 0 0 1 0;
+}
+.dark-notification-item-unread {
+    -fx-background-color: rgba(122,70,220,0.15);
+    -fx-padding: 12;
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-width: 0 0 1 0;
+}
+.dark-notification-text {
+    -fx-text-fill: #F8F7FF;
+}
+.dark-notification-time {
+    -fx-text-fill: #A9AAC0;
+    -fx-font-size: 11px;
 }

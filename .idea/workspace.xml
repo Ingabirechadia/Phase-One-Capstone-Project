@@ -5,8 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9a892d91-bc47-4bc5-87d9-93392d271f78" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/LoginController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/LoginController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/MainApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/MainApplication.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/NotificationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/NotificationController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/styles/wallet.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/styles/wallet.css" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />

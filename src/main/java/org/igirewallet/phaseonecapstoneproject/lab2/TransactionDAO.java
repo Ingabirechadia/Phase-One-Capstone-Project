@@ -11,6 +11,17 @@ import java.util.Map;
 
 public class TransactionDAO {
 
+    public record AdminTransaction(
+            int id,
+            String customerName,
+            String phoneNumber,
+            String referenceId,
+            double amount,
+            String transactionType,
+            java.time.LocalDateTime timestamp
+    ) {
+    }
+
     public void save(Transaction transaction, String phoneNumber) {
         create(transaction, phoneNumber);
     }
@@ -54,6 +65,36 @@ public class TransactionDAO {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(map(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return list;
+    }
+
+    public List<AdminTransaction> findAllForAdmin() {
+        List<AdminTransaction> list = new ArrayList<>();
+        String sql = """
+                SELECT t.id, COALESCE(c.full_name, 'Unknown') AS customer_name,
+                       t.phone_number, t.reference_id, t.amount, t.transaction_type, t.timestamp
+                FROM transactions t
+                LEFT JOIN customers c ON c.phone_number = t.phone_number
+                ORDER BY t.timestamp DESC
+                """;
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Timestamp ts = rs.getTimestamp("timestamp");
+                list.add(new AdminTransaction(
+                        rs.getInt("id"),
+                        rs.getString("customer_name"),
+                        rs.getString("phone_number"),
+                        rs.getString("reference_id"),
+                        rs.getDouble("amount"),
+                        rs.getString("transaction_type"),
+                        ts != null ? ts.toLocalDateTime() : null
+                ));
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

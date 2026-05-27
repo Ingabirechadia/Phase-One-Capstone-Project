@@ -7,6 +7,7 @@ public class DBConnection {
     private static final String URL = "jdbc:postgresql://localhost:5432/igirewallet";
     private static final String USER = "postgres";
     private static final String PASSWORD = "@Chadia0799321180";
+    private static final String DEFAULT_ADMIN_PHONE = "0799321180";
 
     public static final String TYPE_WALLET = "WALLET";
     public static final String TYPE_SAVINGS = "SAVINGS";
@@ -21,6 +22,7 @@ public class DBConnection {
                 migrateLegacySchemaIfNeeded(conn);
                 createTables(conn);
                 migrateColumns(conn);
+                promoteDefaultAdmin(conn);
             }
         } catch (Exception e) {
             throw new RuntimeException("Database connection failed: " + e.getMessage(), e);
@@ -130,6 +132,16 @@ public class DBConnection {
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private static void promoteDefaultAdmin(Connection connection) {
+        String sql = "UPDATE customers SET role = 'ADMIN' WHERE phone_number = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, DEFAULT_ADMIN_PHONE);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to promote default admin: " + e.getMessage(), e);
         }
     }
 }

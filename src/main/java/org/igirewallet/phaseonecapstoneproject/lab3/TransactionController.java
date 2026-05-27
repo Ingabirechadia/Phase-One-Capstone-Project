@@ -1,0 +1,352 @@
+package org.igirewallet.phaseonecapstoneproject.lab3;
+
+import org.igirewallet.phaseonecapstoneproject.lab1.SavingsAccount;
+import org.igirewallet.phaseonecapstoneproject.lab1.Transaction;
+import org.igirewallet.phaseonecapstoneproject.lab1.WalletAccount;
+import org.igirewallet.phaseonecapstoneproject.lab2.AccountDAO;
+import org.igirewallet.phaseonecapstoneproject.lab2.CustomerDAO;
+import org.igirewallet.phaseonecapstoneproject.lab2.ProcessedRequestDAO;
+import org.igirewallet.phaseonecapstoneproject.lab2.TransactionDAO;
+
+import java.time.LocalDate;
+import java.util.*;
+
+public class TransactionController {
+
+    private AccountDAO accountDAO = new AccountDAO();
+    private TransactionDAO transactionDAO = new TransactionDAO();
+    private CustomerDAO customerDAO = new CustomerDAO();
+    private ProcessedRequestDAO processedRequestDAO = new ProcessedRequestDAO();
+    private NotificationController notificationController = new NotificationController();
+
+    private Set<String> processedReferenceIds = new HashSet<>();
+
+    public TransactionController() {
+        // Load existing processed references
+        processedReferenceIds.addAll(processedRequestDAO.loadAll());
+    }
+
+    public boolean processDeposit(double amount, String phoneNumber) {
+        String referenceId = generateReferenceId("DEP");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+            double oldBalance = wallet.getBalance();
+            wallet.deposit(amount);
+            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
+
+            // Record transaction
+            Transaction tx = new Transaction(referenceId, amount, Transaction.DEPOSIT);
+            transactionDAO.save(tx, phoneNumber);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            // Create notification
+            notificationController.createTransactionNotification(
+                    phoneNumber, "DEPOSIT", null, amount, referenceId, wallet.getBalance()
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Deposit failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public boolean processWithdraw(double amount, String phoneNumber, String pin) {
+        String referenceId = generateReferenceId("WIT");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
+
+            double fee = WalletAccount.calculateWithdrawalFee(amount);
+            double total = amount + fee;
+
+            if (total > wallet.getBalance()) {
+                notificationController.showToast("❌ FAILED: Insufficient balance\nAttempted: " +
+                        String.format("%,.0f", amount) + " RWF\nAvailable: " +
+                        String.format("%,.0f", wallet.getBalance()) + " RWF", "error");
+                return false;
+            }
+
+            wallet.withdraw(amount);
+            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
+
+            Transaction tx = new Transaction(referenceId, amount, Transaction.WITHDRAW);
+            transactionDAO.save(tx, phoneNumber);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            notificationController.createTransactionNotification(
+                    phoneNumber, "WITHDRAWAL", null, amount, referenceId, wallet.getBalance()
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Withdrawal failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public boolean processSendMoney(String fromPhone, String toPhone, double amount, String pin) {
+        String referenceId = generateReferenceId("TXN");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        if (fromPhone.equals(toPhone)) {
+            notificationController.showToast("❌ Cannot send money to yourself", "error");
+            return false;
+        }
+
+        try {
+            WalletAccount sender = accountDAO.loadWallet(fromPhone);
+            WalletAccount receiver = accountDAO.loadWallet(toPhone);
+
+            if (receiver == null) {
+                notificationController.showToast("❌ Recipient wallet not found", "error");
+                return false;
+            }
+
+            if (!sender.verifyPin(pin)) {
+                notificationController.showToast("❌ Invalid PIN", "error");
+                return false;
+            }
+
+            if (amount > sender.getBalance()) {
+                notificationController.showToast("❌ FAILED: Insufficient balance\nAttempted: " +
+                        String.format("%,.0f", amount) + " RWF\nAvailable: " +
+                        String.format("%,.0f", sender.getBalance()) + " RWF", "error");
+                return false;
+            }
+
+            // Get recipient name
+            String recipientName = customerDAO.findByPhone(toPhone)
+                    .map(c -> c.getFullName())
+                    .orElse(toPhone);
+
+            String senderName = customerDAO.findByPhone(fromPhone)
+                    .map(c -> c.getFullName())
+                    .orElse(fromPhone);
+
+            // Process transfer
+            sender.setBalance(sender.getBalance() - amount);
+            receiver.setBalance(receiver.getBalance() + amount);
+
+            accountDAO.updateBalance(fromPhone, "WALLET", sender.getBalance());
+            accountDAO.updateBalance(toPhone, "WALLET", receiver.getBalance());
+
+            // Record transactions
+            Transaction senderTx = new Transaction(referenceId, amount, "TRANSFER_SENT");
+            Transaction receiverTx = new Transaction(referenceId + "_IN", amount, "TRANSFER_RECEIVED");
+
+            transactionDAO.save(senderTx, fromPhone);
+            transactionDAO.save(receiverTx, toPhone);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            // Create notifications
+            notificationController.createTransactionNotification(
+                    fromPhone, "SENT", recipientName, amount, referenceId, sender.getBalance()
+            );
+
+            notificationController.createTransactionNotification(
+                    toPhone, "RECEIVED", senderName, amount, referenceId + "_IN", receiver.getBalance()
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Transfer failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public boolean processSavingsDeposit(String phoneNumber, double amount, boolean lockFunds) {
+        String referenceId = generateReferenceId("SAV");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+            SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (amount > wallet.getBalance()) {
+                notificationController.showToast("❌ Insufficient wallet balance", "error");
+                return false;
+            }
+
+            wallet.setBalance(wallet.getBalance() - amount);
+            savings.depositFromWallet(amount, lockFunds);
+
+            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
+            accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance());
+
+            if (lockFunds && savings.getLockStartDate() != null) {
+                accountDAO.updateSavingsLock(phoneNumber, savings.getLockStartDate());
+            }
+
+            Transaction tx = new Transaction(referenceId, amount, Transaction.SAVINGS_DEPOSIT);
+            transactionDAO.save(tx, phoneNumber);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            String lockMsg = lockFunds ? "\n🔒 Locked for 7 days" : "";
+            notificationController.showToast(
+                    "🏦 SAVINGS DEPOSIT: " + String.format("%,.0f", amount) + " RWF" + lockMsg +
+                            "\n💰 Savings Balance: " + String.format("%,.0f", savings.getBalance()) + " RWF",
+                    "success"
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Savings deposit failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public boolean processSavingsWithdraw(String phoneNumber, double amount) {
+        String referenceId = generateReferenceId("SWD");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+            SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            double penalty = savings.calculateEarlyPenalty(amount);
+            double total = amount + penalty;
+
+            if (total > savings.getBalance()) {
+                notificationController.showToast("❌ Insufficient savings balance", "error");
+                return false;
+            }
+
+            savings.withdraw(amount);
+            wallet.setBalance(wallet.getBalance() + amount);
+
+            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
+            accountDAO.updateBalance(phoneNumber, "SAVINGS", savings.getBalance());
+
+            Transaction tx = new Transaction(referenceId, amount, Transaction.SAVINGS_WITHDRAW);
+            transactionDAO.save(tx, phoneNumber);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            String penaltyMsg = penalty > 0 ? "\n⚠️ Penalty: " + String.format("%,.0f", penalty) + " RWF" : "";
+            notificationController.showToast(
+                    "💸 SAVINGS WITHDRAWAL: " + String.format("%,.0f", amount) + " RWF" + penaltyMsg +
+                            "\n💰 New Savings Balance: " + String.format("%,.0f", savings.getBalance()) + " RWF",
+                    "info"
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Savings withdrawal failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public boolean processLoanRequest(String phoneNumber, double amount) {
+        String referenceId = generateReferenceId("LON");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("⚠️ DUPLICATE BLOCKED\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+            SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (!savings.isEligibleForLoan()) {
+                notificationController.showToast("❌ Not eligible for loan\nMinimum savings: " +
+                        String.format("%,.0f", SavingsAccount.getMinSavingsForLoan()) + " RWF", "warning");
+                return false;
+            }
+
+            double approved = savings.requestLoan(amount);
+            wallet.setBalance(wallet.getBalance() + approved);
+
+            accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance());
+            accountDAO.updateLoan(savings);
+
+            Transaction tx = new Transaction(referenceId, approved, Transaction.LOAN);
+            transactionDAO.save(tx, phoneNumber);
+            processedRequestDAO.save(referenceId);
+            processedReferenceIds.add(referenceId);
+
+            notificationController.createTransactionNotification(
+                    phoneNumber, "LOAN", null, approved, referenceId, wallet.getBalance()
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("❌ Loan request failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
+    public List<Transaction> getTransactionHistory(String phoneNumber) {
+        return transactionDAO.findByPhone(phoneNumber);
+    }
+
+    public List<Transaction> getTransactionHistoryByDateRange(String phoneNumber, LocalDate from, LocalDate to) {
+        return transactionDAO.findByDateRange(phoneNumber, from, to);
+    }
+
+    public Map<String, Double> getDailySummary(LocalDate date) {
+        return transactionDAO.getDailySummary(date);
+    }
+
+    public void exportToCSV(String phoneNumber, String filePath) {
+        List<Transaction> transactions = getTransactionHistory(phoneNumber);
+
+        try (java.io.PrintWriter writer = new java.io.PrintWriter(new java.io.FileWriter(filePath))) {
+            writer.println("Date,Reference ID,Type,Amount (RWF)");
+            for (Transaction t : transactions) {
+                writer.printf("%s,%s,%s,%.2f%n",
+                        t.getTimestamp().toLocalDate(),
+                        t.getReferenceId(),
+                        t.getTransactionType(),
+                        t.getAmount()
+                );
+            }
+            notificationController.showToast("📄 Transactions exported to CSV", "success");
+        } catch (Exception e) {
+            notificationController.showToast("❌ Export failed: " + e.getMessage(), "error");
+        }
+    }
+
+    private String generateReferenceId(String prefix) {
+        String date = LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String unique = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return prefix + "-" + date + "-" + unique;
+    }
+
+    private boolean isDuplicate(String referenceId) {
+        return processedReferenceIds.contains(referenceId) || processedRequestDAO.exists(referenceId);
+    }
+}

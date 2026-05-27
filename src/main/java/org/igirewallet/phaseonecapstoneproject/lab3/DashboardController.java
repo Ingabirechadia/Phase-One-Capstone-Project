@@ -2,10 +2,9 @@ package org.igirewallet.phaseonecapstoneproject.lab3;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.control.*;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.text.Text;
 import org.igirewallet.phaseonecapstoneproject.lab1.Transaction;
 import org.igirewallet.phaseonecapstoneproject.lab1.WalletAccount;
@@ -14,8 +13,13 @@ import org.igirewallet.phaseonecapstoneproject.lab2.CustomerDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.TransactionDAO;
 
 import java.util.List;
+import java.time.format.DateTimeFormatter;
 
 public class DashboardController {
+
+    private static boolean darkMode = true;
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     private MainApplication mainApp;
     private AccountDAO accountDAO = new AccountDAO();
@@ -27,6 +31,7 @@ public class DashboardController {
     private Label walletBalanceLabel;
     private Label savingsBalanceLabel;
     private VBox mainContentArea;
+    private BorderPane rootPane;
 
 
     public void setMainApp(MainApplication mainApp) {

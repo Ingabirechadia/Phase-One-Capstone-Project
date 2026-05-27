@@ -5,7 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9a892d91-bc47-4bc5-87d9-93392d271f78" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/lab3/DashboardController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/org/igirewallet/phaseonecapstoneproject/Main.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

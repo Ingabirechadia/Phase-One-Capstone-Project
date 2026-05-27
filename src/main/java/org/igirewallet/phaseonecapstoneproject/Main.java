@@ -86,7 +86,7 @@ public class Main {
         System.out.println("7. Savings Withdraw (Savings -> Wallet)");
         System.out.println("8. View Balance");
         System.out.println("9. View Transactions");
-        System.out.println("10. Request Loan (based on savings balance)");
+        System.out.println("10. Request Loan ");
         System.out.println("11. Repay Loan");
         System.out.println("12. Logout");
         System.out.println("13. Exit");

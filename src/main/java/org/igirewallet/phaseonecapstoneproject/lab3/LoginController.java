@@ -231,7 +231,15 @@ public class LoginController {
     private void showCreateAccountForm() {
         BorderPane root = new BorderPane();
         root.getStyleClass().add("login-root");
-        root.setTop(createHeader());
+
+        Button topBackBtn = new Button("Back to Login");
+        topBackBtn.setStyle("-fx-background-color: rgba(255,255,255,0.08); -fx-border-color: rgba(255,255,255,0.25); -fx-border-radius: 8; -fx-background-radius: 8; -fx-text-fill: white; -fx-padding: 9 16; -fx-cursor: hand;");
+        topBackBtn.setOnAction(e -> mainApp.showLoginScreen());
+
+        HBox topActions = new HBox(topBackBtn);
+        topActions.setAlignment(Pos.CENTER_LEFT);
+        topActions.setPadding(new Insets(16, 20, 0, 20));
+        root.setTop(new VBox(topActions, createHeader()));
 
         VBox formBox = new VBox(15);
         formBox.setAlignment(Pos.CENTER);
@@ -320,7 +328,13 @@ public class LoginController {
         formBox.getChildren().add(card);
         root.setCenter(formBox);
 
-        mainApp.getPrimaryStage().setScene(new Scene(root, 900, 600));
+        Scene scene = new Scene(root, 900, 600);
+        scene.getStylesheets().add(
+                java.util.Objects.requireNonNull(
+                        getClass().getResource("/styles/wallet.css")
+                ).toExternalForm()
+        );
+        mainApp.getPrimaryStage().setScene(scene);
     }
 
     private void showError(String message) {

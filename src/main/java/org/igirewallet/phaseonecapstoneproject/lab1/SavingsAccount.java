@@ -8,10 +8,12 @@ public class SavingsAccount extends Account {
 
     private static final int LOCK_PERIOD_DAYS = 7;
     private static final double INTEREST_RATE = 0.05;
-    private static final double EARLY_WITHDRAWAL_PENALTY_RATE = 0.10;
+    private static final double EARLY_WITHDRAWAL_PENALTY_RATE = 0.03;
 
     private static final double LOAN_TO_SAVINGS_RATIO = 0.50;
     private static final double MIN_SAVINGS_FOR_LOAN = 10_000;
+    private static final double LOAN_INTEREST_RATE = 0.08;
+    private static final int LOAN_TERM_MONTHS = 1;
 
     private LocalDateTime lockStartDate;
     private boolean lockedDepositActive;
@@ -30,6 +32,14 @@ public class SavingsAccount extends Account {
 
     public static double getMinSavingsForLoan() {
         return MIN_SAVINGS_FOR_LOAN;
+    }
+
+    public static double getLoanInterestRate() {
+        return LOAN_INTEREST_RATE;
+    }
+
+    public static int getLoanTermMonths() {
+        return LOAN_TERM_MONTHS;
     }
 
     public double getLoanBalance() {
@@ -77,11 +87,15 @@ public class SavingsAccount extends Account {
             throw new IllegalArgumentException(
                     "Loan exceeds limit. Available: " + getAvailableLoanAmount() + " RWF (based on savings balance)");
         }
-        loanBalance += amount;
+        loanBalance += amount + calculateLoanInterest(amount);
         if (loanDueDate == null) {
-            loanDueDate = LocalDateTime.now().plusYears(1);
+            loanDueDate = LocalDateTime.now().plusMonths(LOAN_TERM_MONTHS);
         }
         return amount;
+    }
+
+    public double calculateLoanInterest(double amount) {
+        return amount * LOAN_INTEREST_RATE;
     }
 
 

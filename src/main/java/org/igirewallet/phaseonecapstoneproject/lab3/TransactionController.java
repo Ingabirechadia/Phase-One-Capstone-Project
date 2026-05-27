@@ -231,6 +231,11 @@ public class TransactionController {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
             SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
 
+            if (wallet == null || savings == null) {
+                notificationController.showToast("Wallet or savings account was not found", "error");
+                return false;
+            }
+
             if (!isValidPin(pin)) {
                 notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
                 return false;
@@ -287,6 +292,11 @@ public class TransactionController {
         try {
             WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
             SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (wallet == null || savings == null) {
+                notificationController.showToast("Wallet or savings account was not found", "error");
+                return false;
+            }
 
             if (!isValidPin(pin)) {
                 notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
@@ -355,13 +365,24 @@ public class TransactionController {
                 return false;
             }
 
-            if (!savings.isEligibleForLoan()) {
-                notificationController.showToast("❌ Not eligible for loan\nMinimum savings: " +
-                        String.format("%,.0f", SavingsAccount.getMinSavingsForLoan()) + " RWF", "warning");
+            double availableLoan = getHistoryBasedAvailableLoan(phoneNumber);
+            if (availableLoan <= 0) {
+                notificationController.showToast("Not eligible for loan\nBuild savings history first or repay your current loan.", "warning");
                 return false;
             }
 
-            double approved = savings.requestLoan(amount);
+            if (amount > availableLoan) {
+                notificationController.showToast("Loan amount exceeds available loan of " +
+                        String.format("%,.0f RWF", availableLoan), "warning");
+                return false;
+            }
+
+            double approved = amount;
+            double amountToRepay = approved + savings.calculateLoanInterest(approved);
+            savings.setLoanBalance(savings.getLoanBalance() + amountToRepay);
+            if (savings.getLoanDueDate() == null) {
+                savings.setLoanDueDate(java.time.LocalDateTime.now().plusMonths(SavingsAccount.getLoanTermMonths()));
+            }
             wallet.setBalance(wallet.getBalance() + approved);
 
             Transaction tx = new Transaction(referenceId, approved, Transaction.LOAN);
@@ -385,6 +406,72 @@ public class TransactionController {
         }
     }
 
+    public boolean processLoanRepayment(String phoneNumber, double amount, String pin) {
+        String referenceId = generateReferenceId("LRP");
+
+        if (isDuplicate(referenceId)) {
+            notificationController.showToast("Duplicate request blocked\nRef: " + referenceId, "warning");
+            return false;
+        }
+
+        try {
+            WalletAccount wallet = accountDAO.loadWallet(phoneNumber);
+            SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+
+            if (wallet == null || savings == null) {
+                notificationController.showToast("Wallet or savings account was not found", "error");
+                return false;
+            }
+
+            if (!isValidPin(pin)) {
+                notificationController.showToast("Invalid PIN. PIN must be 5 digits", "error");
+                return false;
+            }
+
+            if (!wallet.verifyPin(pin)) {
+                notificationController.showToast("Invalid PIN", "error");
+                return false;
+            }
+
+            if (amount <= 0) {
+                notificationController.showToast("Repayment amount must be greater than zero", "error");
+                return false;
+            }
+
+            if (savings.getLoanBalance() <= 0) {
+                notificationController.showToast("No outstanding loan to repay", "info");
+                return false;
+            }
+
+            double repayment = Math.min(amount, savings.getLoanBalance());
+            if (repayment > wallet.getBalance()) {
+                notificationController.showToast("Insufficient wallet balance for loan repayment", "error");
+                return false;
+            }
+
+            wallet.setBalance(wallet.getBalance() - repayment);
+            savings.repayLoan(repayment);
+            Transaction tx = new Transaction(referenceId, repayment, Transaction.LOAN_REPAYMENT);
+
+            runInTransaction(conn -> {
+                accountDAO.updateBalance(phoneNumber, "WALLET", wallet.getBalance(), conn);
+                accountDAO.updateLoan(savings, conn);
+                transactionDAO.create(tx, phoneNumber, conn);
+                processedRequestDAO.save(referenceId, conn);
+            });
+            processedReferenceIds.add(referenceId);
+
+            notificationController.createTransactionNotification(
+                    phoneNumber, "LOAN_REPAYMENT", null, repayment, referenceId, wallet.getBalance()
+            );
+
+            return true;
+        } catch (Exception e) {
+            notificationController.showToast("Loan repayment failed: " + e.getMessage(), "error");
+            return false;
+        }
+    }
+
     public List<Transaction> getTransactionHistory(String phoneNumber) {
         return transactionDAO.findByPhone(phoneNumber);
     }
@@ -395,6 +482,38 @@ public class TransactionController {
 
     public Map<String, Double> getDailySummary(LocalDate date) {
         return transactionDAO.getDailySummary(date);
+    }
+
+    public double getHistoryBasedLoanLimit(String phoneNumber) {
+        SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+        double currentSavings = savings != null ? savings.getBalance() : 0;
+        double totalDeposits = 0;
+        double totalWithdrawals = 0;
+
+        for (Transaction transaction : transactionDAO.findByPhone(phoneNumber)) {
+            if (Transaction.SAVINGS_DEPOSIT.equals(transaction.getTransactionType())) {
+                totalDeposits += transaction.getAmount();
+            } else if (Transaction.SAVINGS_WITHDRAW.equals(transaction.getTransactionType())) {
+                totalWithdrawals += transaction.getAmount();
+            }
+        }
+
+        double activityBase = Math.max(totalDeposits, currentSavings);
+        double savingsActivity = activityBase - (totalWithdrawals * 0.15);
+        if (activityBase < SavingsAccount.getMinSavingsForLoan()) {
+            return 0;
+        }
+
+        double historyLimit = savingsActivity * 0.35;
+        double currentBalanceLimit = currentSavings * 0.50;
+        double fairLimit = Math.max(historyLimit, currentBalanceLimit);
+        return Math.max(0, Math.min(fairLimit, activityBase * 0.50));
+    }
+
+    public double getHistoryBasedAvailableLoan(String phoneNumber) {
+        SavingsAccount savings = accountDAO.loadSavings(phoneNumber);
+        double outstanding = savings != null ? savings.getLoanBalance() : 0;
+        return Math.max(0, getHistoryBasedLoanLimit(phoneNumber) - outstanding);
     }
 
     public void exportToCSV(String phoneNumber, String filePath) {

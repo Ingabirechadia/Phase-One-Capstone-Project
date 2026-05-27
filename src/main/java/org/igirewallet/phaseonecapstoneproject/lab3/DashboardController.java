@@ -49,6 +49,8 @@ public class DashboardController {
 
     public BorderPane getView() {
         rootPane = new BorderPane();
+        rootPane.getStyleClass().add("wallet-root");
+        applyThemeClass(rootPane);
         rootPane.setStyle(appBackgroundStyle());
 
 
@@ -325,7 +327,7 @@ public class DashboardController {
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
                 pinField.clear();
-                showDashboardHome();
+                showLoan();
             } catch (NumberFormatException ex) {
                 resultLabel.setText("Please enter a valid amount");
                 resultLabel.setStyle("-fx-text-fill: #F5A623;");
@@ -396,7 +398,7 @@ public class DashboardController {
     private void showWithdraw() {
         VBox content = new VBox(20);
         content.setStyle(panelStyle());
-        content.setMaxWidth(400);
+        content.setMaxWidth(560);
 
         Label title = new Label("Withdraw Money");
         title.setStyle(sectionTitleStyle());
@@ -539,11 +541,39 @@ public class DashboardController {
         Label title = new Label("Loan Services");
         title.setStyle(sectionTitleStyle());
 
-        double savingsBalance = SessionManager.getInstance().getActiveSavings().getBalance();
-        double maxLoan = SessionManager.getInstance().getActiveSavings().getMaxEligibleLoanAmount();
+        var savings = SessionManager.getInstance().getActiveSavings();
+        WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
+        double savingsBalance = savings.getBalance();
+        double walletBalance = wallet != null ? wallet.getBalance() : 0;
+        double loanLimit = transactionController.getHistoryBasedLoanLimit(savings.getPhoneNumber());
+        double outstandingLoan = savings.getLoanBalance();
+        double availableLoan = transactionController.getHistoryBasedAvailableLoan(savings.getPhoneNumber());
+        String dueDate = savings.getLoanDueDate() != null
+                ? savings.getLoanDueDate().toLocalDate().format(DATE_FORMAT)
+                : "No active loan";
 
-        Label infoLabel = new Label(String.format("Savings Balance: %,.0f RWF\nMax Loan Available: %,.0f RWF", savingsBalance, maxLoan));
+        Label allowedLoanLabel = new Label(String.format("You can request up to %,.0f RWF", availableLoan));
+        allowedLoanLabel.setStyle("-fx-background-color: linear-gradient(to right, #7A46DC, #4C2E91); " +
+                "-fx-background-radius: 8; -fx-padding: 16; -fx-text-fill: white; " +
+                "-fx-font-size: 20px; -fx-font-weight: bold;");
+        allowedLoanLabel.setMaxWidth(Double.MAX_VALUE);
+        allowedLoanLabel.setWrapText(true);
+
+        Label infoLabel = new Label(String.format(
+                "Wallet Balance: %,.0f RWF\nSavings Balance: %,.0f RWF\nHistory-Based Loan Limit: %,.0f RWF\nAvailable Now: %,.0f RWF",
+                walletBalance, savingsBalance, loanLimit, availableLoan));
         infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + mutedTextColor() + ";");
+        infoLabel.setWrapText(true);
+
+        Label loanStatusLabel = new Label(String.format(
+                "Current Loan Owed: %,.0f RWF\nInterest Rate: %.0f%% for %d month\nDue Date: %s",
+                outstandingLoan,
+                org.igirewallet.phaseonecapstoneproject.lab1.SavingsAccount.getLoanInterestRate() * 100,
+                org.igirewallet.phaseonecapstoneproject.lab1.SavingsAccount.getLoanTermMonths(),
+                dueDate));
+        loanStatusLabel.setStyle("-fx-background-color: " + controlColor() + "; -fx-background-radius: 8; -fx-padding: 14;" +
+                "-fx-text-fill: " + textColor() + "; -fx-font-size: 14px; -fx-font-weight: bold;");
+        loanStatusLabel.setWrapText(true);
 
         TextField amountField = new TextField();
         amountField.setPromptText("Loan amount in RWF");
@@ -554,6 +584,15 @@ public class DashboardController {
         Button requestBtn = new Button("Request Loan");
         requestBtn.setStyle(primaryButtonStyle());
 
+        TextField repayAmountField = new TextField();
+        repayAmountField.setPromptText("Repayment amount from wallet");
+
+        PasswordField repayPinField = new PasswordField();
+        repayPinField.setPromptText("Enter your 5-digit PIN");
+
+        Button repayBtn = new Button("Pay Loan from Wallet");
+        repayBtn.setStyle(secondaryButtonStyle());
+
         Label resultLabel = new Label();
 
         requestBtn.setOnAction(e -> {
@@ -561,17 +600,23 @@ public class DashboardController {
                 double amount = Double.parseDouble(amountField.getText());
                 if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
 
-                if (amount > maxLoan) {
-                    throw new IllegalArgumentException("Loan amount exceeds eligibility");
+                if (availableLoan <= 0) {
+                    throw new IllegalArgumentException("No loan available. Add savings or repay your outstanding loan first.");
                 }
 
-                WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
-                if (!transactionController.processLoanRequest(wallet.getPhoneNumber(), amount, pinField.getText())) {
+                if (amount > availableLoan) {
+                    throw new IllegalArgumentException("Loan amount exceeds available loan of " +
+                            String.format("%,.0f RWF", availableLoan));
+                }
+
+                WalletAccount activeWallet = SessionManager.getInstance().getActiveWallet();
+                if (!transactionController.processLoanRequest(activeWallet.getPhoneNumber(), amount, pinField.getText())) {
                     throw new IllegalArgumentException("Loan request failed");
                 }
                 refreshSessionAccounts();
 
-                resultLabel.setText(String.format("Loan of %,.0f RWF approved and disbursed!", amount));
+                resultLabel.setText(String.format("Loan of %,.0f RWF approved. You will repay %,.0f RWF including 8%% interest.",
+                        amount, amount + (amount * org.igirewallet.phaseonecapstoneproject.lab1.SavingsAccount.getLoanInterestRate())));
                 resultLabel.setStyle("-fx-text-fill: #27AE60;");
                 amountField.clear();
                 pinField.clear();
@@ -585,7 +630,37 @@ public class DashboardController {
             }
         });
 
-        content.getChildren().addAll(title, infoLabel, amountField, pinField, requestBtn, resultLabel);
+        repayBtn.setOnAction(e -> {
+            try {
+                double amount = Double.parseDouble(repayAmountField.getText());
+                if (amount <= 0) throw new IllegalArgumentException("Amount must be positive");
+
+                WalletAccount activeWallet = SessionManager.getInstance().getActiveWallet();
+                if (!transactionController.processLoanRepayment(activeWallet.getPhoneNumber(), amount, repayPinField.getText())) {
+                    throw new IllegalArgumentException("Loan repayment failed");
+                }
+                refreshSessionAccounts();
+
+                resultLabel.setText(String.format("Paid %,.0f RWF from wallet toward your loan.", Math.min(amount, outstandingLoan)));
+                resultLabel.setStyle("-fx-text-fill: #27AE60;");
+                repayAmountField.clear();
+                repayPinField.clear();
+                showLoan();
+            } catch (NumberFormatException ex) {
+                resultLabel.setText("Please enter a valid repayment amount");
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
+            } catch (Exception ex) {
+                resultLabel.setText(ex.getMessage());
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
+            }
+        });
+
+        Separator separator = new Separator();
+        Label repayTitle = new Label("Pay Loan");
+        repayTitle.setStyle(sectionTitleStyle());
+
+        content.getChildren().addAll(title, allowedLoanLabel, loanStatusLabel, infoLabel, amountField, pinField, requestBtn,
+                separator, repayTitle, repayAmountField, repayPinField, repayBtn, resultLabel);
         updateMainContent(content);
     }
 
@@ -791,6 +866,7 @@ public class DashboardController {
     private void refreshTheme() {
         if (rootPane != null) {
             rootPane.setStyle(appBackgroundStyle());
+            applyThemeClass(rootPane);
             rootPane.setLeft(createSidebar());
             rootPane.setTop(createHeader());
         }
@@ -916,7 +992,21 @@ public class DashboardController {
 
     private void updateMainContent(VBox content) {
         mainContentArea.getChildren().clear();
-        mainContentArea.getChildren().add(content);
         applyThemeToControls(content);
+
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setPannable(true);
+        scrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+        mainContentArea.getChildren().add(scrollPane);
+    }
+
+    private void applyThemeClass(Parent parent) {
+        parent.getStyleClass().removeAll("dark-theme", "light-theme");
+        parent.getStyleClass().add(darkMode ? "dark-theme" : "light-theme");
     }
 }

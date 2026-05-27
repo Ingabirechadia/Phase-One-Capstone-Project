@@ -31,20 +31,15 @@ public class NotificationController {
             DateTimeFormatter.ofPattern("MMM dd, yyyy - HH:mm");
 
     public Button createNotificationBell() {
-        StackPane bellContainer = new StackPane();
-
         bellButton = new Button("🔔");
-        bellButton.setStyle("-fx-font-size: 18px; -fx-background-color: transparent; -fx-cursor: hand;");
+        bellButton.setStyle("-fx-background-color: #EEF1F7; -fx-text-fill: #171927; -fx-font-size: 13px; " +
+                "-fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 12; -fx-cursor: hand;");
         bellButton.setOnAction(e -> toggleNotificationDrawer());
 
         unreadBadge = new Label("0");
         unreadBadge.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-background-radius: 10; " +
                 "-fx-padding: 2 6; -fx-font-size: 10px; -fx-font-weight: bold;");
         unreadBadge.setVisible(false);
-        StackPane.setAlignment(unreadBadge, Pos.TOP_RIGHT);
-
-        bellContainer.getChildren().addAll(bellButton, unreadBadge);
-
         loadUnreadCount();
 
         return bellButton;
@@ -169,8 +164,14 @@ public class NotificationController {
         if (unreadCount > 0) {
             unreadBadge.setText(String.valueOf(Math.min(unreadCount, 99)));
             unreadBadge.setVisible(true);
+            if (bellButton != null) {
+                bellButton.setText("🔔 " + Math.min(unreadCount, 99));
+            }
         } else {
             unreadBadge.setVisible(false);
+            if (bellButton != null) {
+                bellButton.setText("🔔");
+            }
         }
     }
 
@@ -187,29 +188,34 @@ public class NotificationController {
 
 
         notificationDrawer = new VBox();
-        notificationDrawer.getStyleClass().add("dark-notification-drawer");
-        notificationDrawer.setPrefWidth(350);
-        notificationDrawer.setMaxWidth(350);
+        notificationDrawer.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 10 0 0 10; " +
+                "-fx-border-color: #D9DEEA; -fx-border-width: 0 0 0 1; " +
+                "-fx-effect: dropshadow(gaussian, rgba(31,35,55,0.22), 24, 0, -4, 0);");
+        notificationDrawer.setPrefWidth(390);
+        notificationDrawer.setMaxWidth(390);
         notificationDrawer.setPadding(new Insets(0));
 
 
         HBox header = new HBox();
-        header.setPadding(new Insets(15));
-        header.getStyleClass().add("dark-notification-header");
+        header.setPadding(new Insets(18, 18, 14, 18));
+        header.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #E7EAF2; -fx-border-width: 0 0 1 0;");
         header.setSpacing(10);
+        header.setAlignment(Pos.CENTER_LEFT);
 
         Label titleLabel = new Label("Notifications");
-        titleLabel.setStyle("-fx-text-fill: #F8F7FF; -fx-font-size: 16px; -fx-font-weight: bold;");
+        titleLabel.setStyle("-fx-text-fill: #171927; -fx-font-size: 18px; -fx-font-weight: bold;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button markAllBtn = new Button("Mark all read");
-        markAllBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #22A699; -fx-cursor: hand;");
+        markAllBtn.setStyle("-fx-background-color: #EEF1F7; -fx-text-fill: #171927; -fx-font-weight: bold; " +
+                "-fx-background-radius: 8; -fx-padding: 8 10; -fx-cursor: hand;");
         markAllBtn.setOnAction(e -> markAllAsRead());
 
         Button clearAllBtn = new Button("Clear all");
-        clearAllBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #E74C3C; -fx-cursor: hand;");
+        clearAllBtn.setStyle("-fx-background-color: #FFF3E0; -fx-text-fill: #8A5200; -fx-font-weight: bold; " +
+                "-fx-background-radius: 8; -fx-padding: 8 10; -fx-cursor: hand;");
         clearAllBtn.setOnAction(e -> clearAllNotifications());
 
         header.getChildren().addAll(titleLabel, spacer, markAllBtn, clearAllBtn);
@@ -217,11 +223,12 @@ public class NotificationController {
 
         ScrollPane scrollPane = new ScrollPane();
         scrollPane.setFitToWidth(true);
-        scrollPane.getStyleClass().add("dark-notification-list");
-        scrollPane.setStyle("-fx-background: #111326;");
+        scrollPane.setStyle("-fx-background: #F7F9FC; -fx-background-color: #F7F9FC;");
 
         VBox notificationsList = new VBox();
-        notificationsList.getStyleClass().add("dark-notification-list");
+        notificationsList.setSpacing(10);
+        notificationsList.setPadding(new Insets(14));
+        notificationsList.setStyle("-fx-background-color: #F7F9FC;");
 
         loadNotifications(notificationsList);
 
@@ -231,7 +238,7 @@ public class NotificationController {
         notificationDrawer.getChildren().addAll(header, scrollPane);
 
 
-        Scene drawerScene = new Scene(notificationDrawer, 350, stage.getHeight());
+        Scene drawerScene = new Scene(notificationDrawer, 390, stage.getHeight());
         drawerScene.setFill(Color.TRANSPARENT);
 
         drawerStage = new Stage();
@@ -239,7 +246,7 @@ public class NotificationController {
         drawerStage.setScene(drawerScene);
 
 
-        drawerStage.setX(stage.getX() + stage.getWidth() - 350);
+        drawerStage.setX(stage.getX() + stage.getWidth() - 390);
         drawerStage.setY(stage.getY());
 
         drawerStage.show();
@@ -253,7 +260,6 @@ public class NotificationController {
             }
         });
 
-        markAllAsRead();
     }
 
     private void loadNotifications(VBox container) {
@@ -293,7 +299,7 @@ public class NotificationController {
 
         if (container.getChildren().isEmpty()) {
             Label emptyLabel = new Label("No notifications yet");
-            emptyLabel.setStyle("-fx-padding: 40px; -fx-alignment: center; -fx-text-fill: #7F8C8D;");
+            emptyLabel.setStyle("-fx-padding: 40px; -fx-alignment: center; -fx-text-fill: #606577; -fx-font-size: 14px;");
             container.getChildren().add(emptyLabel);
         }
     }
@@ -301,11 +307,10 @@ public class NotificationController {
     private VBox createNotificationItem(int id, String message, String type,
                                         boolean isRead, LocalDateTime timestamp) {
         VBox item = new VBox(5);
-        if (!isRead) {
-            item.getStyleClass().add("dark-notification-item-unread");
-        } else {
-            item.getStyleClass().add("dark-notification-item");
-        }
+        item.setPadding(new Insets(14));
+        item.setStyle("-fx-background-color: " + (isRead ? "#FFFFFF" : "#F3EEFF") + "; " +
+                "-fx-background-radius: 8; -fx-border-color: " + (isRead ? "#E7EAF2" : "#CDBBFF") + "; " +
+                "-fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(31,35,55,0.08), 10, 0, 0, 2);");
 
         String icon = "📢";
         switch (type) {
@@ -321,11 +326,10 @@ public class NotificationController {
 
         Label messageLabel = new Label(icon + " " + message);
         messageLabel.setWrapText(true);
-        messageLabel.getStyleClass().add("dark-notification-text");
-        if (!isRead) messageLabel.setStyle("-fx-font-weight: bold;");
+        messageLabel.setStyle("-fx-text-fill: #171927; -fx-font-size: 13px;" + (!isRead ? " -fx-font-weight: bold;" : ""));
 
         Label timeLabel = new Label(timestamp.format(TIME_FORMATTER));
-        timeLabel.getStyleClass().add("dark-notification-time");
+        timeLabel.setStyle("-fx-text-fill: #606577; -fx-font-size: 11px;");
 
         item.getChildren().addAll(messageLabel, timeLabel);
 
@@ -341,9 +345,10 @@ public class NotificationController {
             ps.setInt(1, notificationId);
             ps.executeUpdate();
             item.getStyleClass().remove("dark-notification-item-unread");
-            item.getStyleClass().add("dark-notification-item");
+            item.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 8; -fx-border-color: #E7EAF2; " +
+                    "-fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(31,35,55,0.08), 10, 0, 0, 2);");
             Label msgLabel = (Label) item.getChildren().get(0);
-            msgLabel.setStyle("-fx-font-weight: normal;");
+            msgLabel.setStyle("-fx-text-fill: #171927; -fx-font-size: 13px;");
             loadUnreadCount();
         } catch (SQLException e) {
             System.err.println("Failed to mark as read: " + e.getMessage());
@@ -389,7 +394,7 @@ public class NotificationController {
                 VBox notificationsList = (VBox) ((ScrollPane) notificationDrawer.getChildren().get(1)).getContent();
                 notificationsList.getChildren().clear();
                 Label emptyLabel = new Label("No notifications");
-                emptyLabel.setStyle("-fx-padding: 40px; -fx-alignment: center; -fx-text-fill: #7F8C8D;");
+                emptyLabel.setStyle("-fx-padding: 40px; -fx-alignment: center; -fx-text-fill: #606577; -fx-font-size: 14px;");
                 notificationsList.getChildren().add(emptyLabel);
             }
         } catch (SQLException e) {
@@ -432,6 +437,16 @@ public class NotificationController {
                 message = String.format("WITHDRAWAL: %,.0f RWF\nRef: %s\nNew Balance: %,.0f RWF",
                         amount, shortRef, newBalance);
                 notificationType = "WITHDRAWAL";
+                break;
+            case "LOAN":
+                message = String.format("LOAN APPROVED: %,.0f RWF\nRef: %s\nNew Balance: %,.0f RWF",
+                        amount, shortRef, newBalance);
+                notificationType = "LOAN";
+                break;
+            case "LOAN_REPAYMENT":
+                message = String.format("LOAN PAYMENT: %,.0f RWF\nRef: %s\nWallet Balance: %,.0f RWF",
+                        amount, shortRef, newBalance);
+                notificationType = "LOAN_REPAYMENT";
                 break;
             default:
                 message = String.format("Transaction: %,.0f RWF\nRef: %s", amount, shortRef);

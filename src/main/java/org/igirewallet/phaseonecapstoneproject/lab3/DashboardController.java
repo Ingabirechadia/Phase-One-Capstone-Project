@@ -3,6 +3,8 @@ package org.igirewallet.phaseonecapstoneproject.lab3;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
@@ -39,38 +41,43 @@ public class DashboardController {
     }
 
     public BorderPane getView() {
-        BorderPane root = new BorderPane();
+        rootPane = new BorderPane();
+        rootPane.setStyle(appBackgroundStyle());
 
 
         VBox sidebar = createSidebar();
-        root.setLeft(sidebar);
+        rootPane.setLeft(sidebar);
 
 
         HBox header = createHeader();
-        root.setTop(header);
+        rootPane.setTop(header);
 
 
         mainContentArea = new VBox(20);
         mainContentArea.setPadding(new Insets(20));
-        mainContentArea.setStyle("-fx-background-color: #F0F3F8;");
+        mainContentArea.setStyle(contentBackgroundStyle());
 
 
         showDashboardHome();
 
-        root.setCenter(mainContentArea);
+        rootPane.setCenter(mainContentArea);
 
-        return root;
+        return rootPane;
     }
 
     private VBox createSidebar() {
         VBox sidebar = new VBox(15);
-        sidebar.setStyle("-fx-background-color: #1A5F7A; -fx-padding: 20;");
-        sidebar.setPrefWidth(220);
+        sidebar.setStyle(sidebarStyle());
+        sidebar.setPrefWidth(240);
 
         Text appTitle = new Text("IgireWallet");
-        appTitle.setStyle("-fx-fill: white; -fx-font-size: 20px; -fx-font-weight: bold;");
+        appTitle.setStyle("-fx-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;");
+
+        Label subtitle = new Label("Secure wallet");
+        subtitle.setStyle("-fx-text-fill: rgba(255,255,255,0.60); -fx-font-size: 12px;");
 
         VBox menuItems = new VBox(5);
+        menuItems.setPadding(new Insets(15, 0, 0, 0));
 
         Button homeBtn = createSidebarButton("🏠 Dashboard", this::showDashboardHome);
         Button sendBtn = createSidebarButton("💸 Send Money", this::showSendMoney);
@@ -84,7 +91,13 @@ public class DashboardController {
         menuItems.getChildren().addAll(homeBtn, sendBtn, depositBtn, withdrawBtn,
                 savingsBtn, loanBtn, historyBtn, logoutBtn);
 
-        sidebar.getChildren().addAll(appTitle, menuItems);
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        Label footer = new Label("Phase One Capstone");
+        footer.setStyle("-fx-text-fill: rgba(255,255,255,0.45); -fx-font-size: 11px;");
+
+        sidebar.getChildren().addAll(appTitle, subtitle, menuItems, spacer, footer);
 
         return sidebar;
     }
@@ -92,37 +105,103 @@ public class DashboardController {
     private Button createSidebarButton(String text, Runnable action) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
-        btn.setStyle("-fx-background-color: transparent; -fx-text-fill: #E0E0E0; " +
-                "-fx-padding: 10 15; -fx-alignment: CENTER_LEFT; -fx-cursor: hand;");
+        btn.setStyle(sidebarButtonStyle(false));
         btn.setOnAction(e -> action.run());
 
-        btn.setOnMouseEntered(e -> btn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; " +
-                "-fx-padding: 10 15; -fx-alignment: CENTER_LEFT; -fx-cursor: hand;"));
-        btn.setOnMouseExited(e -> btn.setStyle("-fx-background-color: transparent; -fx-text-fill: #E0E0E0; " +
-                "-fx-padding: 10 15; -fx-alignment: CENTER_LEFT; -fx-cursor: hand;"));
+        btn.setOnMouseEntered(e -> btn.setStyle(sidebarButtonStyle(true)));
+        btn.setOnMouseExited(e -> btn.setStyle(sidebarButtonStyle(false)));
         return btn;
     }
 
     private HBox createHeader() {
         HBox header = new HBox();
         header.setPadding(new Insets(15, 20, 15, 20));
-        header.setStyle("-fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 5, 0, 0, 2);");
+        header.setStyle(headerStyle());
         header.setAlignment(Pos.CENTER_RIGHT);
         header.setSpacing(15);
 
-        Label customerNameLabel = new Label("Welcome, " + SessionManager.getInstance().getCustomerName());
-        customerNameLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #2C3E50;");
+        Label pageTitle = new Label("Dashboard");
+        pageTitle.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + textColor() + ";");
 
-        // Notification bell
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label customerNameLabel = new Label("Welcome, " + SessionManager.getInstance().getCustomerName());
+        customerNameLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: " + mutedTextColor() + ";");
+
+        ToggleButton themeToggle = new ToggleButton(darkMode ? "Light Mode" : "Dark Mode");
+        themeToggle.setSelected(darkMode);
+        themeToggle.setStyle(secondaryButtonStyle());
+        themeToggle.setOnAction(e -> {
+            darkMode = !darkMode;
+            refreshTheme();
+        });
+
         Button bellBtn = notificationController.createNotificationBell();
+        bellBtn.setStyle(iconButtonStyle());
         transactionController.setNotificationController(notificationController);
 
-        header.getChildren().addAll(customerNameLabel, bellBtn);
+        header.getChildren().addAll(pageTitle, spacer, themeToggle, customerNameLabel, bellBtn);
 
         return header;
     }
 
     private void showDashboardHome() {
+        if (darkMode || !darkMode) {
+            VBox content = new VBox(18);
+            content.setStyle(contentBackgroundStyle());
+
+            HBox topRow = new HBox(18);
+            topRow.setAlignment(Pos.TOP_CENTER);
+
+            WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
+            double walletBalance = wallet != null ? wallet.getBalance() : 0;
+            double savingsBalance = SessionManager.getInstance().getActiveSavings() != null ?
+                    SessionManager.getInstance().getActiveSavings().getBalance() : 0;
+
+            VBox walletCard = createBalanceCard("Total Balance", String.format("%,.0f RWF", walletBalance), "Wallet");
+            VBox savingsCard = createBalanceCard("Savings Balance", String.format("%,.0f RWF", savingsBalance), "Savings");
+
+            VBox quickPanel = new VBox(12);
+            quickPanel.setStyle(panelStyle());
+            quickPanel.setPrefWidth(260);
+
+            Label quickTitle = new Label("Quick Actions");
+            quickTitle.setStyle(sectionTitleStyle());
+
+            Button depositBtn = new Button("Deposit");
+            depositBtn.setStyle(primaryButtonStyle());
+            depositBtn.setMaxWidth(Double.MAX_VALUE);
+            depositBtn.setOnAction(e -> showDeposit());
+
+            Button sendBtn = new Button("Send Money");
+            sendBtn.setStyle(secondaryButtonStyle());
+            sendBtn.setMaxWidth(Double.MAX_VALUE);
+            sendBtn.setOnAction(e -> showSendMoney());
+
+            Button withdrawBtn = new Button("Withdraw");
+            withdrawBtn.setStyle(dangerButtonStyle());
+            withdrawBtn.setMaxWidth(Double.MAX_VALUE);
+            withdrawBtn.setOnAction(e -> showWithdraw());
+
+            quickPanel.getChildren().addAll(quickTitle, depositBtn, sendBtn, withdrawBtn);
+            topRow.getChildren().addAll(walletCard, savingsCard, quickPanel);
+
+            VBox recentSection = new VBox(10);
+            recentSection.setStyle(panelStyle());
+
+            Label recentTitle = new Label("Recent Transactions");
+            recentTitle.setStyle(sectionTitleStyle());
+
+            TableView<Transaction> recentTable = createTransactionTable(8);
+            recentTable.setPrefHeight(290);
+
+            recentSection.getChildren().addAll(recentTitle, recentTable);
+
+            content.getChildren().addAll(topRow, recentSection);
+            updateMainContent(content);
+            return;
+        }
         VBox content = new VBox(20);
 
 
@@ -183,29 +262,33 @@ public class DashboardController {
     }
 
     private VBox createBalanceCard(String title, String amount, String icon) {
-        VBox card = new VBox(5);
-        card.setAlignment(Pos.CENTER);
-        card.setStyle("-fx-background-color: linear-gradient(to right, #1A5F7A, #22A699); " +
-                "-fx-background-radius: 12; -fx-padding: 20; -fx-min-width: 200;");
+        VBox card = new VBox(10);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setStyle(balanceCardStyle());
+        card.setPrefWidth(270);
+        card.setMinHeight(150);
 
-        Label titleLabel = new Label(icon + " " + title);
-        titleLabel.setStyle("-fx-text-fill: rgba(255,255,255,0.8); -fx-font-size: 14px;");
+        Label titleLabel = new Label(title);
+        titleLabel.setStyle("-fx-text-fill: rgba(255,255,255,0.72); -fx-font-size: 13px; -fx-font-weight: bold;");
 
         Label amountLabel = new Label(amount);
-        amountLabel.setStyle("-fx-text-fill: white; -fx-font-size: 28px; -fx-font-weight: bold;");
+        amountLabel.setStyle("-fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: bold;");
 
-        card.getChildren().addAll(titleLabel, amountLabel);
+        Label accountLabel = new Label(icon);
+        accountLabel.setStyle("-fx-text-fill: rgba(255,255,255,0.72); -fx-font-size: 12px;");
+
+        card.getChildren().addAll(titleLabel, amountLabel, accountLabel);
 
         return card;
     }
 
     private void showDeposit() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
         content.setMaxWidth(400);
 
         Label title = new Label("Deposit Money");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
         TextField amountField = new TextField();
         amountField.setPromptText("Amount in RWF");
@@ -214,7 +297,7 @@ public class DashboardController {
         pinField.setPromptText("Enter your 5-digit PIN");
 
         Button depositBtn = new Button("Confirm Deposit");
-        depositBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        depositBtn.setStyle(primaryButtonStyle());
 
         Label resultLabel = new Label();
 
@@ -250,11 +333,11 @@ public class DashboardController {
 
     private void showSendMoney() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
         content.setMaxWidth(400);
 
         Label title = new Label("Send Money");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
         TextField recipientField = new TextField();
         recipientField.setPromptText("Recipient Phone Number");
@@ -266,7 +349,7 @@ public class DashboardController {
         pinField.setPromptText("Enter your 5-digit PIN");
 
         Button sendBtn = new Button("Send");
-        sendBtn.setStyle("-fx-background-color: #22A699; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        sendBtn.setStyle(primaryButtonStyle());
 
         Label resultLabel = new Label();
 
@@ -303,11 +386,11 @@ public class DashboardController {
 
     private void showWithdraw() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
         content.setMaxWidth(400);
 
         Label title = new Label("Withdraw Money");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
         TextField amountField = new TextField();
         amountField.setPromptText("Amount in RWF");
@@ -354,18 +437,18 @@ public class DashboardController {
 
     private void showSavings() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
         content.setMaxWidth(400);
 
         Label title = new Label("Savings Account");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
         double savingsBalance = SessionManager.getInstance().getActiveSavings().getBalance();
         Label balanceLabel = new Label(String.format("Current Savings: %,.0f RWF", savingsBalance));
-        balanceLabel.setStyle("-fx-font-size: 16px;");
+        balanceLabel.setStyle("-fx-font-size: 16px; -fx-text-fill: " + textColor() + ";");
 
         Label actionLabel = new Label("Move money to savings:");
-        actionLabel.setStyle("-fx-font-weight: bold; -fx-margin-top: 20;");
+        actionLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: " + mutedTextColor() + ";");
 
         TextField amountField = new TextField();
         amountField.setPromptText("Amount in RWF");
@@ -376,10 +459,10 @@ public class DashboardController {
         CheckBox lockCheckBox = new CheckBox("Lock for 7 days");
 
         Button depositBtn = new Button("Transfer to Savings");
-        depositBtn.setStyle("-fx-background-color: #1A5F7A; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        depositBtn.setStyle(primaryButtonStyle());
 
         Button withdrawBtn = new Button("Withdraw from Savings");
-        withdrawBtn.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        withdrawBtn.setStyle(dangerButtonStyle());
 
         Label resultLabel = new Label();
 
@@ -441,17 +524,17 @@ public class DashboardController {
 
     private void showLoan() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
         content.setMaxWidth(400);
 
         Label title = new Label("Loan Services");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
         double savingsBalance = SessionManager.getInstance().getActiveSavings().getBalance();
         double maxLoan = SessionManager.getInstance().getActiveSavings().getMaxEligibleLoanAmount();
 
         Label infoLabel = new Label(String.format("Savings Balance: %,.0f RWF\nMax Loan Available: %,.0f RWF", savingsBalance, maxLoan));
-        infoLabel.setStyle("-fx-font-size: 14px;");
+        infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + mutedTextColor() + ";");
 
         TextField amountField = new TextField();
         amountField.setPromptText("Loan amount in RWF");
@@ -460,7 +543,7 @@ public class DashboardController {
         pinField.setPromptText("Enter your 5-digit PIN");
 
         Button requestBtn = new Button("Request Loan");
-        requestBtn.setStyle("-fx-background-color: #F39C12; -fx-text-fill: white; -fx-padding: 10 20; -fx-background-radius: 8;");
+        requestBtn.setStyle(primaryButtonStyle());
 
         Label resultLabel = new Label();
 
@@ -499,26 +582,15 @@ public class DashboardController {
 
     private void showTransactionHistory() {
         VBox content = new VBox(20);
-        content.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 20;");
+        content.setStyle(panelStyle());
 
         Label title = new Label("Transaction History");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        title.setStyle(sectionTitleStyle());
 
-        ListView<String> historyList = new ListView<>();
-        historyList.setPrefHeight(400);
+        TableView<Transaction> historyTable = createTransactionTable(0);
+        historyTable.setPrefHeight(440);
 
-        List<Transaction> transactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
-        for (Transaction t : transactions) {
-            historyList.getItems().add(String.format("%s | %,.0f RWF | %s | Ref: %s",
-                    t.getTimestamp().toLocalDate(), t.getAmount(), t.getTransactionType(),
-                    t.getReferenceId().substring(0, Math.min(12, t.getReferenceId().length()))));
-        }
-
-        if (transactions.isEmpty()) {
-            historyList.getItems().add("No transactions yet");
-        }
-
-        content.getChildren().addAll(title, historyList);
+        content.getChildren().addAll(title, historyTable);
         updateMainContent(content);
     }
 
@@ -533,8 +605,173 @@ public class DashboardController {
         SessionManager.getInstance().setActiveSavings(accountDAO.loadSavings(phone));
     }
 
+    private TableView<Transaction> createTransactionTable(int limit) {
+        TableView<Transaction> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        table.setStyle(tableStyle());
+
+        TableColumn<Transaction, String> dateCol = createTextColumn("Date", t ->
+                t.getTimestamp() != null ? t.getTimestamp().format(DATE_FORMAT) : "-");
+        TableColumn<Transaction, String> timeCol = createTextColumn("Time", t ->
+                t.getTimestamp() != null ? t.getTimestamp().format(TIME_FORMAT) : "-");
+        TableColumn<Transaction, String> typeCol = createTextColumn("Transaction", Transaction::getTransactionType);
+        TableColumn<Transaction, String> refCol = createTextColumn("Reference", t ->
+                t.getReferenceId() == null ? "-" : t.getReferenceId().substring(0, Math.min(12, t.getReferenceId().length())));
+        TableColumn<Transaction, String> amountCol = createTextColumn("Amount", t ->
+                String.format("%,.0f RWF", t.getAmount()));
+
+        table.getColumns().add(dateCol);
+        table.getColumns().add(timeCol);
+        table.getColumns().add(typeCol);
+        table.getColumns().add(amountCol);
+        table.getColumns().add(refCol);
+
+        List<Transaction> transactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
+        if (limit > 0 && transactions.size() > limit) {
+            table.getItems().setAll(transactions.subList(0, limit));
+        } else {
+            table.getItems().setAll(transactions);
+        }
+
+        table.setPlaceholder(new Label("No transactions yet"));
+        return table;
+    }
+
+    private TableColumn<Transaction, String> createTextColumn(String title, java.util.function.Function<Transaction, String> valueProvider) {
+        TableColumn<Transaction, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(data -> new ReadOnlyStringWrapper(valueProvider.apply(data.getValue())));
+        return column;
+    }
+
+    private void refreshTheme() {
+        if (rootPane != null) {
+            rootPane.setStyle(appBackgroundStyle());
+            rootPane.setLeft(createSidebar());
+            rootPane.setTop(createHeader());
+        }
+        if (mainContentArea != null) {
+            mainContentArea.setStyle(contentBackgroundStyle());
+            showDashboardHome();
+        }
+    }
+
+    private String appBackgroundStyle() {
+        return "-fx-background-color: " + backgroundColor() + ";";
+    }
+
+    private String contentBackgroundStyle() {
+        return "-fx-background-color: " + backgroundColor() + "; -fx-padding: 20;";
+    }
+
+    private String sidebarStyle() {
+        return "-fx-background-color: linear-gradient(to bottom, #070816, #111326); -fx-padding: 24 18;"
+                + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.30), 18, 0, 4, 0);";
+    }
+
+    private String sidebarButtonStyle(boolean hover) {
+        String bg = hover ? "rgba(122, 70, 220, 0.55)" : "transparent";
+        return "-fx-background-color: " + bg + "; -fx-text-fill: #F8F7FF; -fx-font-size: 14px;"
+                + "-fx-padding: 12 14; -fx-background-radius: 8; -fx-alignment: CENTER_LEFT; -fx-cursor: hand;";
+    }
+
+    private String headerStyle() {
+        return "-fx-background-color: " + surfaceColor() + ";"
+                + "-fx-effect: dropshadow(gaussian, " + shadowColor() + ", 14, 0, 0, 3);";
+    }
+
+    private String panelStyle() {
+        return "-fx-background-color: " + surfaceColor() + "; -fx-background-radius: 8; -fx-padding: 18;"
+                + "-fx-effect: dropshadow(gaussian, " + shadowColor() + ", 18, 0, 0, 4);";
+    }
+
+    private String balanceCardStyle() {
+        return "-fx-background-color: linear-gradient(to bottom right, #7A46DC, #4C2E91);"
+                + "-fx-background-radius: 8; -fx-padding: 20;"
+                + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.30), 18, 0, 0, 5);";
+    }
+
+    private String sectionTitleStyle() {
+        return "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + textColor() + ";";
+    }
+
+    private String primaryButtonStyle() {
+        return "-fx-background-color: #7A46DC; -fx-text-fill: white; -fx-font-weight: bold;"
+                + "-fx-padding: 11 18; -fx-background-radius: 8; -fx-cursor: hand;";
+    }
+
+    private String secondaryButtonStyle() {
+        return "-fx-background-color: " + controlColor() + "; -fx-text-fill: " + textColor() + ";"
+                + "-fx-font-weight: bold; -fx-padding: 10 16; -fx-background-radius: 8; -fx-cursor: hand;";
+    }
+
+    private String dangerButtonStyle() {
+        return "-fx-background-color: #D94A64; -fx-text-fill: white; -fx-font-weight: bold;"
+                + "-fx-padding: 11 18; -fx-background-radius: 8; -fx-cursor: hand;";
+    }
+
+    private String iconButtonStyle() {
+        return "-fx-background-color: " + controlColor() + "; -fx-text-fill: " + textColor() + ";"
+                + "-fx-font-size: 16px; -fx-background-radius: 8; -fx-padding: 8 12; -fx-cursor: hand;";
+    }
+
+    private String tableStyle() {
+        return "-fx-background-color: " + surfaceColor() + "; -fx-control-inner-background: " + surfaceColor() + ";"
+                + "-fx-table-cell-border-color: transparent; -fx-background-radius: 8; -fx-text-background-color: " + textColor() + ";";
+    }
+
+    private String fieldStyle() {
+        return "-fx-background-color: " + controlColor() + "; -fx-text-fill: " + textColor() + ";"
+                + "-fx-prompt-text-fill: " + mutedTextColor() + "; -fx-border-color: "
+                + (darkMode ? "#2D3150" : "#D9DEEA") + "; -fx-border-radius: 8; -fx-background-radius: 8;"
+                + "-fx-padding: 10; -fx-font-size: 13px;";
+    }
+
+    private void applyThemeToControls(Node node) {
+        if (node instanceof TextInputControl input) {
+            input.setStyle(fieldStyle());
+        } else if (node instanceof CheckBox checkBox) {
+            checkBox.setStyle("-fx-text-fill: " + textColor() + "; -fx-font-weight: bold;");
+        } else if (node instanceof Label label) {
+            String style = label.getStyle();
+            if (style == null || style.isEmpty()) {
+                label.setStyle("-fx-text-fill: " + textColor() + ";");
+            }
+        }
+
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                applyThemeToControls(child);
+            }
+        }
+    }
+
+    private String backgroundColor() {
+        return darkMode ? "#080914" : "#F4F6FB";
+    }
+
+    private String surfaceColor() {
+        return darkMode ? "#111326" : "#FFFFFF";
+    }
+
+    private String controlColor() {
+        return darkMode ? "#1B1E33" : "#EEF1F7";
+    }
+
+    private String textColor() {
+        return darkMode ? "#F8F7FF" : "#171927";
+    }
+
+    private String mutedTextColor() {
+        return darkMode ? "#A9AAC0" : "#606577";
+    }
+
+    private String shadowColor() {
+        return darkMode ? "rgba(0,0,0,0.35)" : "rgba(31,35,55,0.10)";
+    }
+
     private void updateMainContent(VBox content) {
         mainContentArea.getChildren().clear();
         mainContentArea.getChildren().add(content);
+        applyThemeToControls(content);
     }
 }

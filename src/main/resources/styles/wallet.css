@@ -120,8 +120,8 @@
 }
 
 .table-view .column-header-background {
-    -fx-background-color: #1A5F7A;
-    -fx-background-radius: 12 12 0 0;
+    -fx-background-color: #7A46DC;
+    -fx-background-radius: 8 8 0 0;
 }
 
 .table-view .column-header, .table-view .filler {
@@ -135,7 +135,16 @@
 }
 
 .table-row-cell:odd {
-    -fx-background-color: #F8F9FA;
+    -fx-background-color: rgba(122,70,220,0.08);
+}
+
+.table-row-cell {
+    -fx-background-color: transparent;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: rgba(122,70,220,0.35);
 }
 
 /* Toast Notification */

@@ -104,7 +104,7 @@ public class DashboardController {
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Label footer = new Label("Phase One Capstone");
+        Label footer = new Label("Digital Payment ");
         footer.setStyle("-fx-text-fill: rgba(255,255,255,0.45); -fx-font-size: 11px;");
 
         sidebar.getChildren().addAll(appTitle, subtitle, menuItems, spacer, footer);
@@ -671,7 +671,6 @@ public class DashboardController {
         Label title = new Label("Transaction History");
         title.setStyle(sectionTitleStyle());
 
-        // --- Search & Filter Controls ---
         HBox filterBar = new HBox(10);
         filterBar.setAlignment(Pos.CENTER_LEFT);
 
@@ -694,7 +693,7 @@ public class DashboardController {
         filterBar.getChildren().addAll(new Label("🔍"), searchField, fromDate, toDate, clearFiltersBtn);
         ((Label) filterBar.getChildren().get(0)).setStyle("-fx-font-size: 16px; -fx-text-fill: " + textColor() + ";");
 
-        // --- Table with FilteredList ---
+
         List<Transaction> allTransactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
         ObservableList<Transaction> observableList = FXCollections.observableArrayList(allTransactions);
         FilteredList<Transaction> filteredList = new FilteredList<>(observableList, t -> true);
@@ -703,7 +702,6 @@ public class DashboardController {
         historyTable.setItems(filteredList);
         historyTable.setPrefHeight(380);
 
-        // --- Filter logic ---
         Runnable applyFilters = () -> {
             String query = searchField.getText().trim().toLowerCase();
             LocalDate from = fromDate.getValue();
@@ -748,7 +746,7 @@ public class DashboardController {
 
         List<Transaction> transactions = transactionDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone());
 
-        // Aggregate by type
+
         Map<String, Double> totals = new HashMap<>();
         for (Transaction t : transactions) {
             String type = t.getTransactionType();
@@ -774,7 +772,7 @@ public class DashboardController {
         chart.setPrefHeight(400);
         chart.setStyle("-fx-title-fill: " + textColor() + ";");
 
-        // Summary stats
+
         double totalAmount = totals.values().stream().mapToDouble(Double::doubleValue).sum();
         int totalCount = transactions.size();
 

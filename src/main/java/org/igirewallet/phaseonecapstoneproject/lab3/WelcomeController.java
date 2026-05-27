@@ -49,7 +49,7 @@ public class WelcomeController {
 
         content.getChildren().addAll(logoView, title, subtitle, getStartedBtn);
 
-        // Add a smooth fade-in transition
+
         FadeTransition fadeIn = new FadeTransition(Duration.seconds(1.5), content);
         fadeIn.setFromValue(0);
         fadeIn.setToValue(1);

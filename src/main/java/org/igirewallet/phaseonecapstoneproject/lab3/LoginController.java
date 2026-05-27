@@ -217,7 +217,7 @@ public class LoginController {
 
         SessionManager.getInstance().login(phone, wallet, savings, customerName);
 
-        // Check if admin
+
         if ("ADMIN".equalsIgnoreCase(customer.getRole())) {
             showSuccess("Login successful! Welcome Admin " + customerName);
             openAdminDashboard();

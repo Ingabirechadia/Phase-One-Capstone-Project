@@ -1,14 +1,9 @@
-package org.igirewallet.lab2;
+package org.igirewallet.phaseonecapstoneproject.lab2;
 
-import org.igirewallet.lab1.Transaction;
+import org.igirewallet.phaseonecapstoneproject.lab1.Transaction;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
+import java.sql.*;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

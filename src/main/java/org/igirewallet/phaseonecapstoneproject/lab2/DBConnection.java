@@ -1,11 +1,6 @@
-package org.igirewallet.lab2;
+package org.igirewallet.phaseonecapstoneproject.lab2;
 
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 
 public class DBConnection {
 

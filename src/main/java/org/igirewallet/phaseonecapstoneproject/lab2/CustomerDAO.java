@@ -1,6 +1,6 @@
-package org.igirewallet.lab2;
+package org.igirewallet.phaseonecapstoneproject.lab2;
 
-import org.igirewallet.lab1.Customer;
+import org.igirewallet.phaseonecapstoneproject.lab1.Customer;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

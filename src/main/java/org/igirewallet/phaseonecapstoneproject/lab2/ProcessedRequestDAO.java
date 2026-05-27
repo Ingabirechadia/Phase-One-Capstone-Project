@@ -1,4 +1,4 @@
-package org.igirewallet.lab2;
+package org.igirewallet.phaseonecapstoneproject.lab2;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

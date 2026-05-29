@@ -192,6 +192,11 @@ public class LoginController {
             return;
         }
 
+        if ("INACTIVE".equalsIgnoreCase(customer.getAccountStatus())) {
+            showError("Account is inactive due to inactivity. Contact admin.");
+            return;
+        }
+
         if (!accountDAO.walletExists(phone)) {
             showError("No wallet found for this phone number");
             return;

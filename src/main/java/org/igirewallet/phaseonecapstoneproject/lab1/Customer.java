@@ -13,8 +13,11 @@ public class Customer {
     private String email;
     private String phoneNumber;
     private String role = "USER";
+    private String accountStatus = "ACTIVE";
     private int failedAttempts = 0;
     private java.time.LocalDateTime lockedUntil;
+    private java.time.LocalDateTime lastActiveAt;
+    private java.time.LocalDateTime inactiveSince;
 
     private List<Account> accounts;
 
@@ -22,6 +25,7 @@ public class Customer {
 
         this.customerId = UUID.randomUUID().toString();
         this.accounts = new ArrayList<>();
+        this.lastActiveAt = java.time.LocalDateTime.now();
     }
 
     public Customer(String fullName,
@@ -35,6 +39,7 @@ public class Customer {
         this.phoneNumber = phoneNumber;
 
         this.accounts = new ArrayList<>();
+        this.lastActiveAt = java.time.LocalDateTime.now();
     }
 
     public void addAccount(Account account) {
@@ -89,6 +94,14 @@ public class Customer {
         this.role = role;
     }
 
+    public String getAccountStatus() {
+        return accountStatus;
+    }
+
+    public void setAccountStatus(String accountStatus) {
+        this.accountStatus = accountStatus;
+    }
+
     public int getFailedAttempts() {
         return failedAttempts;
     }
@@ -105,6 +118,22 @@ public class Customer {
         this.lockedUntil = lockedUntil;
     }
 
+    public java.time.LocalDateTime getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public void setLastActiveAt(java.time.LocalDateTime lastActiveAt) {
+        this.lastActiveAt = lastActiveAt;
+    }
+
+    public java.time.LocalDateTime getInactiveSince() {
+        return inactiveSince;
+    }
+
+    public void setInactiveSince(java.time.LocalDateTime inactiveSince) {
+        this.inactiveSince = inactiveSince;
+    }
+
     @Override
     public String toString() {
         return "Customer{" +
@@ -112,6 +141,7 @@ public class Customer {
                 ", fullName='" + fullName + '\'' +
                 ", email='" + email + '\'' +
                 ", phoneNumber='" + phoneNumber + '\'' +
+                ", accountStatus='" + accountStatus + '\'' +
                 ", totalAccounts=" + accounts.size() +
                 '}';
     }

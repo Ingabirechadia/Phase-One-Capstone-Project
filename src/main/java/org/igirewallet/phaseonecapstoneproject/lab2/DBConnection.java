@@ -57,8 +57,11 @@ public class DBConnection {
                     email VARCHAR(100),
                     phone_number VARCHAR(20) UNIQUE NOT NULL,
                     role VARCHAR(20) DEFAULT 'USER',
+                    account_status VARCHAR(20) DEFAULT 'ACTIVE',
                     failed_attempts INT DEFAULT 0,
-                    locked_until TIMESTAMP
+                    locked_until TIMESTAMP,
+                    last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    inactive_since TIMESTAMP
                 )
                 """,
                 """
@@ -120,8 +123,11 @@ public class DBConnection {
                 "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_balance DOUBLE PRECISION DEFAULT 0",
                 "ALTER TABLE accounts ADD COLUMN IF NOT EXISTS loan_due_date TIMESTAMP",
                 "ALTER TABLE customers ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'USER'",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS account_status VARCHAR(20) DEFAULT 'ACTIVE'",
                 "ALTER TABLE customers ADD COLUMN IF NOT EXISTS failed_attempts INT DEFAULT 0",
-                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP"
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS inactive_since TIMESTAMP"
         };
         try (Statement st = connection.createStatement()) {
             for (String sql : alters) {

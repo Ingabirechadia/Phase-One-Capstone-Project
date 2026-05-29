@@ -6,7 +6,9 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
@@ -69,8 +71,18 @@ public class AdminController {
         Button logoutBtn = new Button("Logout");
         logoutBtn.setStyle("-fx-background-color: #F5A623; -fx-text-fill: #070816; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 10 16; -fx-cursor: hand;");
         logoutBtn.setOnAction(e -> {
-            SessionManager.getInstance().logout();
-            mainApp.showLoginScreen();
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+            confirmation.setTitle("Confirm Logout");
+            confirmation.setHeaderText("Logout Confirmation");
+            confirmation.setContentText("Are you sure you want to log out?");
+            confirmation.initOwner(mainApp.getPrimaryStage());
+
+            confirmation.showAndWait().ifPresent(buttonType -> {
+                if (buttonType == ButtonType.OK) {
+                    SessionManager.getInstance().logout();
+                    mainApp.showLoginScreen();
+                }
+            });
         });
 
         header.getChildren().addAll(titleBox, spacer, logoutBtn);
@@ -78,8 +90,8 @@ public class AdminController {
     }
 
     private ScrollPane createContent() {
-        List<Customer> customers = customerDAO.findAll();
-        List<TransactionDAO.AdminTransaction> transactions = transactionDAO.findAllForAdmin();
+        javafx.collections.ObservableList<Customer> customers = FXCollections.observableArrayList(customerDAO.findAll());
+        javafx.collections.ObservableList<TransactionDAO.AdminTransaction> transactions = FXCollections.observableArrayList(transactionDAO.findAllForAdmin());
 
         VBox content = new VBox(18);
         content.setPadding(new Insets(24));
@@ -103,6 +115,26 @@ public class AdminController {
         TableView<TransactionDAO.AdminTransaction> transactionTable = createTransactionTable(transactions, searchField);
         VBox.setVgrow(transactionTable, Priority.ALWAYS);
 
+        Button cleanupBtn = new Button("Delete active accounts unused for 60 days");
+        cleanupBtn.setStyle("-fx-background-color: #7A46DC; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 10 16; -fx-cursor: hand;");
+        Label cleanupResult = new Label();
+        cleanupResult.setStyle("-fx-text-fill: #A9AAC0; -fx-font-size: 12px;");
+        cleanupBtn.setOnAction(e -> {
+            CustomerDAO.InactivityCleanupResult result = customerDAO.cleanupInactiveAccounts();
+            customers.setAll(customerDAO.findAll());
+            transactions.setAll(transactionDAO.findAllForAdmin());
+            transactionTable.setItems(transactions);
+            stats.getChildren().clear();
+            stats.add(createStatCard("Registered Users", String.valueOf(customers.size())), 0, 0);
+            stats.add(createStatCard("Transactions", String.valueOf(transactions.size())), 1, 0);
+            stats.add(createStatCard("Total Volume", String.format("%,.0f RWF", totalVolume(transactions))), 2, 0);
+            stats.add(createStatCard("Loan Volume", String.format("%,.0f RWF", totalByType(transactions, "LOAN"))), 3, 0);
+            cleanupResult.setText(String.format("Deleted %d active accounts unused for 60+ days.", result.deletedAccounts()));
+        });
+
+        HBox actionRow = new HBox(10, cleanupBtn, cleanupResult);
+        actionRow.setAlignment(Pos.CENTER_LEFT);
+
         Separator separator = new Separator();
 
         Label usersTitle = new Label("All Registered Users");
@@ -110,7 +142,7 @@ public class AdminController {
 
         TableView<Customer> userTable = createUserTable(customers);
 
-        content.getChildren().addAll(stats, transactionsTitle, searchField, transactionTable, separator, usersTitle, userTable);
+        content.getChildren().addAll(stats, actionRow, transactionsTitle, searchField, transactionTable, separator, usersTitle, userTable);
 
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
@@ -181,8 +213,8 @@ public class AdminController {
         return table;
     }
 
-    private TableView<Customer> createUserTable(List<Customer> customers) {
-        TableView<Customer> table = new TableView<>();
+    private TableView<Customer> createUserTable(javafx.collections.ObservableList<Customer> customers) {
+        TableView<Customer> table = new TableView<>(customers);
         table.setPrefHeight(260);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.setStyle(tableStyle());
@@ -200,14 +232,17 @@ public class AdminController {
         roleCol.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().getRole()));
 
         TableColumn<Customer, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(data -> {
-            boolean locked = data.getValue().getLockedUntil() != null
-                    && data.getValue().getLockedUntil().isAfter(java.time.LocalDateTime.now());
-            return new ReadOnlyStringWrapper(locked ? "LOCKED" : "ACTIVE");
-        });
+        statusCol.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().getAccountStatus()));
 
-        table.getColumns().addAll(nameCol, phoneCol, emailCol, roleCol, statusCol);
-        table.getItems().addAll(customers);
+        TableColumn<Customer, String> lastActiveCol = new TableColumn<>("Last Active");
+        lastActiveCol.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().getLastActiveAt() != null ? data.getValue().getLastActiveAt().format(DATE_TIME_FORMAT) : "-"));
+
+        TableColumn<Customer, String> inactiveSinceCol = new TableColumn<>("Inactive Since");
+        inactiveSinceCol.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().getInactiveSince() != null ? data.getValue().getInactiveSince().format(DATE_TIME_FORMAT) : "-"));
+
+        table.getColumns().addAll(nameCol, phoneCol, emailCol, roleCol, statusCol, lastActiveCol, inactiveSinceCol);
         table.setPlaceholder(new Label("No users found"));
         return table;
     }

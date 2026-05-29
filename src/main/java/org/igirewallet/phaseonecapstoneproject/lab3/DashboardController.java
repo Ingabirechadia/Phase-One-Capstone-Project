@@ -12,17 +12,25 @@ import javafx.scene.chart.PieChart;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Text;
+import org.igirewallet.phaseonecapstoneproject.lab1.Account;
+import org.igirewallet.phaseonecapstoneproject.lab1.Customer;
 import org.igirewallet.phaseonecapstoneproject.lab1.Transaction;
 import org.igirewallet.phaseonecapstoneproject.lab1.WalletAccount;
 import org.igirewallet.phaseonecapstoneproject.lab2.AccountDAO;
 import org.igirewallet.phaseonecapstoneproject.lab2.CustomerDAO;
+import org.igirewallet.phaseonecapstoneproject.lab2.DBConnection;
 import org.igirewallet.phaseonecapstoneproject.lab2.TransactionDAO;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.time.format.DateTimeFormatter;
+import javafx.stage.FileChooser;
 
 public class DashboardController {
 
@@ -89,6 +97,7 @@ public class DashboardController {
         menuItems.setPadding(new Insets(15, 0, 0, 0));
 
         Button homeBtn = createSidebarButton("🏠 Dashboard", this::showDashboardHome);
+        Button profileBtn = createSidebarButton("👤 Profile", this::showProfile);
         Button sendBtn = createSidebarButton("💸 Send Money", this::showSendMoney);
         Button depositBtn = createSidebarButton("💵 Deposit", this::showDeposit);
         Button withdrawBtn = createSidebarButton("🏧 Withdraw", this::showWithdraw);
@@ -98,7 +107,7 @@ public class DashboardController {
         Button insightsBtn = createSidebarButton("📊 Insights", this::showSpendingInsights);
         Button logoutBtn = createSidebarButton("🚪 Logout", this::logout);
 
-        menuItems.getChildren().addAll(homeBtn, sendBtn, depositBtn, withdrawBtn,
+        menuItems.getChildren().addAll(homeBtn, profileBtn, sendBtn, depositBtn, withdrawBtn,
                 savingsBtn, loanBtn, historyBtn, insightsBtn, logoutBtn);
 
         Region spacer = new Region();
@@ -290,6 +299,131 @@ public class DashboardController {
         card.getChildren().addAll(titleLabel, amountLabel, accountLabel);
 
         return card;
+    }
+
+    private void showProfile() {
+        VBox content = new VBox(20);
+        content.setStyle(panelStyle());
+        content.setMaxWidth(520);
+
+        Label title = new Label("Profile & Security");
+        title.setStyle(sectionTitleStyle());
+
+        Customer customer = customerDAO.findByPhone(SessionManager.getInstance().getLoggedInPhone()).orElse(null);
+        if (customer == null) {
+            Label empty = new Label("Could not load your profile. Please log out and log in again.");
+            empty.setStyle("-fx-text-fill: " + mutedTextColor() + ";");
+            content.getChildren().add(empty);
+            updateMainContent(content);
+            return;
+        }
+
+        Label nameLabel = new Label("Full Name: " + customer.getFullName());
+        Label emailLabel = new Label("Email: " + (customer.getEmail() == null || customer.getEmail().isBlank() ? "Not set" : customer.getEmail()));
+        Label phoneLabel = new Label("Phone: " + customer.getPhoneNumber());
+        Label roleLabel = new Label("Role: " + customer.getRole());
+        Label statusLabel = new Label("Account Status: " + customer.getAccountStatus());
+        Label lastActiveLabel = new Label("Last Active: " + (customer.getLastActiveAt() != null ? customer.getLastActiveAt().format(DATE_FORMAT) : "Unknown"));
+        Label inactiveSinceLabel = new Label("Inactive Since: " + (customer.getInactiveSince() != null ? customer.getInactiveSince().format(DATE_FORMAT) : "N/A"));
+
+        nameLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        emailLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        phoneLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        roleLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        statusLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        lastActiveLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+        inactiveSinceLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: " + textColor() + ";");
+
+        Label divider = new Label("Change PIN");
+        divider.setStyle(sectionTitleStyle());
+
+        PasswordField currentPinField = new PasswordField();
+        currentPinField.setPromptText("Current 5-digit PIN");
+        currentPinField.setStyle(fieldStyle());
+
+        PasswordField newPinField = new PasswordField();
+        newPinField.setPromptText("New 5-digit PIN");
+        newPinField.setStyle(fieldStyle());
+
+        PasswordField confirmPinField = new PasswordField();
+        confirmPinField.setPromptText("Confirm new PIN");
+        confirmPinField.setStyle(fieldStyle());
+
+        Button updatePinBtn = new Button("Update PIN");
+        updatePinBtn.setStyle(primaryButtonStyle());
+
+        Label resultLabel = new Label();
+
+        updatePinBtn.setOnAction(e -> {
+            try {
+                String currentPin = currentPinField.getText();
+                String newPin = newPinField.getText();
+                String confirmPin = confirmPinField.getText();
+
+                WalletAccount wallet = SessionManager.getInstance().getActiveWallet();
+                if (wallet == null) {
+                    throw new IllegalArgumentException("Active wallet not available.");
+                }
+                if (!Account.isValidPinFormat(currentPin) || !Account.isValidPinFormat(newPin)) {
+                    throw new IllegalArgumentException("PIN must be exactly 5 digits.");
+                }
+                if (!newPin.equals(confirmPin)) {
+                    throw new IllegalArgumentException("New PIN and confirmation do not match.");
+                }
+                if (!wallet.verifyPin(currentPin)) {
+                    throw new IllegalArgumentException("Current PIN is incorrect.");
+                }
+
+                accountDAO.updatePin(wallet.getPhoneNumber(), DBConnection.TYPE_WALLET, newPin);
+                accountDAO.updatePin(wallet.getPhoneNumber(), DBConnection.TYPE_SAVINGS, newPin);
+                wallet.setPin(newPin);
+                SessionManager.getInstance().getActiveSavings().setPin(newPin);
+
+                resultLabel.setText("PIN updated successfully.");
+                resultLabel.setStyle("-fx-text-fill: #27AE60;");
+                currentPinField.clear();
+                newPinField.clear();
+                confirmPinField.clear();
+            } catch (Exception ex) {
+                resultLabel.setText(ex.getMessage());
+                resultLabel.setStyle("-fx-text-fill: #F5A623;");
+            }
+        });
+
+        VBox details = new VBox(10, nameLabel, emailLabel, phoneLabel, roleLabel, statusLabel, lastActiveLabel, inactiveSinceLabel);
+        details.setStyle("-fx-padding: 12; -fx-background-color: " + controlColor() + "; -fx-background-radius: 10;");
+
+        VBox pinSection = new VBox(12, divider, currentPinField, newPinField, confirmPinField, updatePinBtn, resultLabel);
+        pinSection.setStyle("-fx-padding: 12; -fx-background-color: " + controlColor() + "; -fx-background-radius: 10;");
+
+        content.getChildren().addAll(title, details, pinSection);
+        updateMainContent(content);
+    }
+
+    private void exportTransactionsToCsv(List<Transaction> transactions, File file) throws Exception {
+        StringBuilder csv = new StringBuilder();
+        csv.append("Date,Time,Type,Reference,Amount\n");
+        for (Transaction tx : transactions) {
+            String date = tx.getTimestamp() != null ? tx.getTimestamp().format(DATE_FORMAT) : "";
+            String time = tx.getTimestamp() != null ? tx.getTimestamp().format(TIME_FORMAT) : "";
+            csv.append(escapeCsv(date)).append(',');
+            csv.append(escapeCsv(time)).append(',');
+            csv.append(escapeCsv(tx.getTransactionType())).append(',');
+            csv.append(escapeCsv(tx.getReferenceId())).append(',');
+            csv.append(escapeCsv(String.format("%,.0f", tx.getAmount()))).append('\n');
+        }
+        Files.writeString(file.toPath(), csv.toString(), StandardCharsets.UTF_8);
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) {
+            return "";
+        }
+        String escaped = value.replace("\"", "\"\"");
+        if (escaped.contains(",") || escaped.contains("\n") || escaped.contains("\"")) {
+            return "\"" + escaped + "\"";
+        }
+        return escaped;
     }
 
     private void showDeposit() {
@@ -732,7 +866,28 @@ public class DashboardController {
         Label countLabel = new Label(allTransactions.size() + " total transactions");
         countLabel.setStyle("-fx-text-fill: " + mutedTextColor() + "; -fx-font-size: 12px;");
 
-        content.getChildren().addAll(title, filterBar, historyTable, countLabel);
+        Button exportBtn = new Button("Export to CSV");
+        exportBtn.setStyle(primaryButtonStyle());
+        exportBtn.setOnAction(e -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save Transaction History");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+            chooser.setInitialFileName("transaction-history.csv");
+            File selectedFile = chooser.showSaveDialog(mainApp.getPrimaryStage());
+            if (selectedFile != null) {
+                try {
+                    exportTransactionsToCsv(new ArrayList<>(filteredList), selectedFile);
+                    notificationController.showToast("✅ Export completed", "success");
+                } catch (Exception ex) {
+                    notificationController.showToast("❌ Export failed: " + ex.getMessage(), "error");
+                }
+            }
+        });
+
+        HBox actionBar = new HBox(10, exportBtn);
+        actionBar.setAlignment(Pos.CENTER_RIGHT);
+
+        content.getChildren().addAll(title, filterBar, actionBar, historyTable, countLabel);
         updateMainContent(content);
     }
 
@@ -813,8 +968,18 @@ public class DashboardController {
     }
 
     private void logout() {
-        SessionManager.getInstance().logout();
-        mainApp.showLoginScreen();
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Confirm Logout");
+        confirmation.setHeaderText("Logout Confirmation");
+        confirmation.setContentText("Are you sure you want to log out?");
+        confirmation.initOwner(mainApp.getPrimaryStage());
+
+        confirmation.showAndWait().ifPresent(buttonType -> {
+            if (buttonType == ButtonType.OK) {
+                SessionManager.getInstance().logout();
+                mainApp.showLoginScreen();
+            }
+        });
     }
 
     private void refreshSessionAccounts() {
